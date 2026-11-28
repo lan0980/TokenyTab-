@@ -17,4 +17,4 @@
 
 ## 0.1.0-edge
 
-- 基础 Chromium/Edge Manifest、构建目标和商店资料。
+- 基础 Chromium/Edge Manifest 和本地加载构建目标。
