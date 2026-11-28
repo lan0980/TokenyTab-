@@ -369,7 +369,7 @@ html[data-motion="reduced"] .omni::before, html[data-motion="reduced"] .omni-glo
 [data-view="appearance"] .page { padding-bottom: 36px; }
 
 /* ── drawers (定制, 外观): docked side-by-side on the right, pushing .nt-main left ── */
-.drawer { flex: 0 0 420px; width: 420px; max-width: calc(44vw / var(--zoom, 1)); height: 100%; background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); z-index: 40; display: flex; flex-direction: column; }
+.drawer { flex: 0 0 clamp(320px, calc(420px / var(--zoom, 1)), calc(44vw / var(--zoom, 1))); width: clamp(320px, calc(420px / var(--zoom, 1)), calc(44vw / var(--zoom, 1))); max-width: calc(44vw / var(--zoom, 1)); height: 100%; background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); z-index: 40; display: flex; flex-direction: column; }
 .drawer-head { display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 20px; border-bottom: 1px solid var(--border); }
 .drawer-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 650; letter-spacing: -0.01em; }
 .drawer-body { flex: 1; overflow: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 18px 20px 28px; display: grid; gap: 22px; align-content: start; }
@@ -381,10 +381,11 @@ html[data-motion="reduced"] .omni::before, html[data-motion="reduced"] .omni-glo
 .opt-row { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-size: var(--fs-sm); }
 .ap-sec { display: grid; gap: 12px; }
 .ap-sec h3 { margin: 0; }
-.ap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: var(--fs-sm); }
-.ap-row > span { color: var(--fg-2); flex-shrink: 0; }
-.choice { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-3); }
-.choice button { border: 0; background: none; height: 26px; padding: 0 10px; border-radius: 7px; font-size: var(--fs-xs); color: var(--fg-2); white-space: nowrap; }
+.ap-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 32px; font-size: var(--fs-sm); }
+.ap-row > span { color: var(--fg-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-row > :not(:first-child) { justify-self: end; max-width: 100%; min-width: 0; }
+.choice { display: inline-flex; gap: 2px; max-width: 100%; padding: 3px; border-radius: 10px; background: var(--surface-3); }
+.choice button { border: 0; background: none; height: 26px; min-width: 34px; padding: 0 8px; border-radius: 7px; font-size: var(--fs-xs); color: var(--fg-2); white-space: nowrap; }
 .choice button:hover { color: var(--fg); }
 .choice button.on { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: var(--shadow-xs); }
 .accents { display: flex; gap: 10px; }
