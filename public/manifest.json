@@ -34,7 +34,7 @@
 		"declarativeNetRequestWithHostAccess"
 	],
 	"optional_permissions": ["history", "bookmarks", "topSites"],
-	"host_permissions": ["<all_urls>"],
+	"host_permissions": ["<all_urls>", "http://127.0.0.1/*"],
 	"commands": {
 		"_execute_action": {
 			"suggested_key": { "default": "Alt+K" },
