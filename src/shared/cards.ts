@@ -28,6 +28,7 @@ export type CardSpec =
 	| { kind: "tabs"; tabIds?: number[]; title?: string }
 	| { kind: "workspaces"; ids?: string[] }
 	| { kind: "notes"; ids?: string[]; query?: string; title?: string }
+	| { kind: "mail" }
 	// Live: 娱乐 / 功能 cards; their state lives in kv (shared/features/planner.ts) or network caches
 	| { kind: "hot"; source?: HotSource }
 	| { kind: "daily-image" }
@@ -93,7 +94,7 @@ export const SHOW_CARD_DOC = `card 是以下之一（JSON）：
 - {"kind":"workspaces"}  {"kind":"tabs"}  {"kind":"notes","query":"可选"}
 - {"kind":"hot","source":"bilibili|zhihu|baidu|douyin|hn"} 热榜  {"kind":"daily-image"} 必应每日一图  {"kind":"games"} Epic 喜加一  {"kind":"poem"} 今日诗词
 - {"kind":"moyu"} 摸鱼日历（下班/周末/假期/发薪倒计时）  {"kind":"calendar"} 日历（农历、节假日与调休）  {"kind":"memo"} 便签  {"kind":"sites"} 用户收藏的一组网站链接
-- {"kind":"countdown-days"} 倒数日  {"kind":"world-clock"} 世界时钟  {"kind":"habits"} 习惯打卡`;
+- {"kind":"countdown-days"} 倒数日  {"kind":"world-clock"} 世界时钟  {"kind":"habits"} 习惯打卡  {"kind":"mail"} 邮件只读卡片`;
 
 const SHOW_CARD_KINDS: Record<string, true> = {
 	table: true,
@@ -127,6 +128,7 @@ const SHOW_CARD_KINDS: Record<string, true> = {
 	"countdown-days": true,
 	"world-clock": true,
 	habits: true,
+	mail: true,
 };
 
 /** Validate a model-supplied card; throws a message the model can act on. */
@@ -212,6 +214,7 @@ export const CARD_TITLES: Partial<Record<CardKind, string>> = {
 	"countdown-days": "倒数日",
 	"world-clock": "世界时钟",
 	habits: "习惯打卡",
+	mail: "邮件",
 };
 
 /** One-line description used for the model's context and for quoting a card into the composer. */
@@ -269,6 +272,8 @@ export function describeCard(card: CardSpec): string {
 			return `${card.title ?? "利弊"}：优点 ${card.pros.join("、")}；缺点 ${card.cons.join("、")}${card.verdict ? `；结论 ${card.verdict}` : ""}`;
 		case "hot":
 			return card.source ? (HOT_SOURCES.find((s) => s.id === card.source)?.name ?? "热榜") : "热榜";
+		case "mail":
+			return "邮件：未读邮件、摘要与只读操作";
 		default:
 			return CARD_TITLES[card.kind] ?? card.kind;
 	}
@@ -292,6 +297,7 @@ export function defaultSpan(card: CardSpec): { cw: number; ch: number } {
 		case "games":
 		case "habits":
 		case "sites":
+		case "mail":
 			return { cw: 2, ch: 1 };
 		default:
 			return { cw: 1, ch: 1 };
@@ -311,6 +317,7 @@ const DEFAULT_BOARD: { card: CardSpec; pinned: boolean }[] = [
 	{ card: { kind: "moyu" }, pinned: false },
 	{ card: { kind: "memo" }, pinned: false },
 	{ card: { kind: "daily-image" }, pinned: false },
+	{ card: { kind: "mail" }, pinned: false },
 ];
 
 /** Defaults added after the first release: boards seeded earlier receive them once, appended at the end. */
