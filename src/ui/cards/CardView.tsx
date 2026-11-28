@@ -3,7 +3,7 @@ import type { CardSpec } from "../../shared/cards";
 import { CardHost, type CardVariant } from "./CardFrame";
 import { FileCard } from "./file";
 import { DailyImageCard, GamesCard, HotCard, MoyuCard, PoemCard } from "./fun";
-import { BriefCard, FocusCard, NotesCard, ResumeCard, ReviewCard, TabsCard, TasksCard, WorkspacesCard } from "./live";
+import { BriefCard, FocusCard, MailCard, NotesCard, ResumeCard, ReviewCard, TabsCard, TasksCard, WorkspacesCard } from "./live";
 import { WeatherCard } from "./weather";
 import {
 	ChecklistCard,
@@ -46,6 +46,8 @@ function CardBody({ card }: { card: CardSpec }) {
 			return <WorkspacesCard ids={card.ids} />;
 		case "notes":
 			return <NotesCard ids={card.ids} query={card.query} title={card.title} />;
+		case "mail":
+			return <MailCard />;
 		case "web":
 			return <WebCard card={card} />;
 		case "image":
