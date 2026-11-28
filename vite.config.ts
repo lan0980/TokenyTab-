@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
 	build: {
 		outDir: "dist",
 		emptyOutDir: true,
-		target: "chrome120",
+		target: "edge120",
 		sourcemap: mode === "development",
 		minify: mode !== "development",
 		modulePreload: { polyfill: false },
