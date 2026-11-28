@@ -28,6 +28,21 @@ const tools = [
 			additionalProperties: false,
 		},
 	},
+	{
+		name: "tokenytab_list_tasks",
+		description: "List shared tasks.",
+		inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 200 }, offset: { type: "integer", minimum: 0 } }, additionalProperties: false },
+	},
+	{
+		name: "tokenytab_create_task",
+		description: "Create a shared task.",
+		inputSchema: {
+			type: "object",
+			required: ["title"],
+			properties: { title: { type: "string", minLength: 1, maxLength: 240 }, detail: { type: "string", maxLength: 10000 }, done: { type: "boolean" } },
+			additionalProperties: false,
+		},
+	},
 ];
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
@@ -60,6 +75,17 @@ rl.on("line", (line) => {
 				else if (name === "tokenytab_save_note") {
 					if (typeof args.title !== "string" || !args.title.trim() || typeof args.content !== "string" || !args.content.trim()) throw new Error("title and content are required");
 					const item = store.saveItem({ type: "note", title: args.title, content: args.content, source: args.source || "tokeny" });
+					result = { content: [{ type: "text", text: JSON.stringify(item) }] };
+				} else if (name === "tokenytab_list_tasks") {
+					result = { content: [{ type: "text", text: JSON.stringify(store.listItems({ ...args, type: "task" })) }] };
+				} else if (name === "tokenytab_create_task") {
+					if (typeof args.title !== "string" || !args.title.trim()) throw new Error("title is required");
+					const item = store.saveItem({
+						type: "task",
+						title: args.title,
+						content: JSON.stringify({ detail: typeof args.detail === "string" ? args.detail : "", done: args.done === true }),
+						source: "tokeny",
+					});
 					result = { content: [{ type: "text", text: JSON.stringify(item) }] };
 				} else throw new Error(`Unknown tool: ${name}`);
 				break;
