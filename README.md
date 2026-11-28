@@ -1,6 +1,7 @@
 # TokenyTab
 
 > **社区项目声明：** 本项目是非官方社区开源项目，与 Tokeny 官方无隶属、授权或背书关系。Tokeny 名称及相关商标归其权利人所有。
+> **使用范围：** 本项目仅面向个人本地使用和社区源码学习，不计划提交 Microsoft Edge 商店，也不提供商店上架资料或商店审核承诺。
 
 AI 原生的新标签页：把浏览器上下文（标签页、历史、书签）、个人知识库、任务和专注整合成一个由 AI 驱动的个人工作台。AI 执行引擎是 [pi](https://github.com/earendil-works/pi)（`@earendil-works/pi-ai` + `@earendil-works/pi-agent-core`）。
 
@@ -128,7 +129,7 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 
 | 修改 | 内容 |
 |---|---|
-| Microsoft Edge 适配 | Manifest V3、`edge://extensions` 加载、`edge120` 构建、Edge 侧边栏和商店资料 |
+| Microsoft Edge 适配 | Manifest V3、`edge://extensions` 本地加载、`edge120` 构建、Edge 侧边栏；不提交商店 |
 | 外观抽屉对齐 | 标签列固定为 72px 控制列，分段控件等分且可随抽屉宽度收缩 |
 | 本地 Bridge | `127.0.0.1:43117` HTTP 服务、配对码、Bearer Token、SQLite |
 | 内容同步 | 笔记、任务、共享项的推送、拉取、软删除和版本冲突 |
@@ -136,7 +137,7 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 | 邮箱只读 | IMAP 同步、邮件摘要、净化正文、未读状态；授权码由 Windows Credential Manager 保存 |
 | 邮件卡片 | 新增邮件卡片，展示未读数量、发件人、主题和摘要 |
 | 发布收尾 | CI、Manifest 校验、ZIP 根目录校验、SHA-256、贡献、安全、行为准则、变更日志 |
-| 仓库归属 | 仓库、隐私政策 Issue 链接、商店资料统一指向本社区仓库 |
+| 仓库归属 | 仓库与隐私政策 Issue 链接统一指向本社区仓库；商店上架不在使用范围内 |
 | 社区声明 | 明确本项目与 Tokeny 官方无隶属、授权或背书关系 |
 
 ## 运行原理
