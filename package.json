@@ -14,7 +14,10 @@
 		"build": "vite build",
 		"check": "tsc --noEmit",
 		"check:edge": "node scripts/check-edge.mjs",
-		"package:edge": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-edge.ps1"
+		"package:edge": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-edge.ps1",
+		"bridge:start": "node bridge/src/server.mjs",
+		"bridge:mcp": "node bridge/src/mcp.mjs",
+		"bridge:test": "node --test bridge/test/*.test.mjs"
 	},
 	"dependencies": {
 		"@earendil-works/pi-agent-core": "1.6.1",
