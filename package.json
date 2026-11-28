@@ -19,7 +19,6 @@
 		"@earendil-works/pi-agent-core": "1.6.1",
 		"@earendil-works/pi-ai": "1.6.1",
 		"@earendil-works/pi-schema": "1.6.1",
-		"@typescript/typescript-win32-x64": "^7.0.2",
 		"dompurify": "3.5.0",
 		"idb": "8.0.4",
 		"lucide-react": "1.82.0",
