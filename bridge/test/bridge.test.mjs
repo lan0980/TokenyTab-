@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createBridgeServer } from "../src/server.mjs";
+import { sanitizeMailHtml } from "../src/mail.mjs";
 
 async function withServer(run) {
 	const dir = await mkdtemp(join(tmpdir(), "tokenytab-"));
@@ -67,6 +68,14 @@ test("Bridge only exposes loopback and supports pairing/status/items", async () 
 			method: "PUT",
 			headers: { authorization: `Bearer ${pair.token}`, "content-type": "application/json" },
 			body: JSON.stringify({ title: "Stale", content: "Stale", source: "tokeny", version: 1 }),
+		});
+
+		test("Mail HTML is sanitized and scripts/tracking pixels are removed", () => {
+			const sanitized = sanitizeMailHtml('<div onclick="alert(1)">正文<script>alert(2)</script><img src="https://tracker.test/pixel" alt="跟踪图片"></div>');
+			assert.equal(sanitized.includes("onclick"), false);
+			assert.equal(sanitized.includes("<script"), false);
+			assert.equal(sanitized.includes("https://tracker.test"), false);
+			assert.match(sanitized, /跟踪图片/);
 		});
 		assert.equal(conflict.status, 409);
 	});
