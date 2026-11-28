@@ -76,6 +76,27 @@ export function createBridgeServer({ port = Number(process.env.TOKENYTAB_BRIDGE_
 				}
 				return json(res, 200, { ok: true, item: store.saveItem(body) });
 			}
+			if (req.method === "GET" && url.pathname.startsWith("/v1/items/")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.slice("/v1/items/".length));
+				const item = store.getItem(id);
+				return item ? json(res, 200, { ok: true, item }) : json(res, 404, { error: "ITEM_NOT_FOUND" });
+			}
+			if ((req.method === "PUT" || req.method === "PATCH") && url.pathname.startsWith("/v1/items/")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.slice("/v1/items/".length));
+				const body = await readJson(req);
+				const existing = store.getItem(id);
+				if (!existing) return json(res, 404, { error: "ITEM_NOT_FOUND" });
+				if (Number(body.version || 0) && Number(body.version) < existing.version) return json(res, 409, { error: "STALE_VERSION", item: existing });
+				return json(res, 200, { ok: true, item: store.saveItem({ ...existing, ...body, id }) });
+			}
+			if (req.method === "DELETE" && url.pathname.startsWith("/v1/items/")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.slice("/v1/items/".length));
+				const item = store.deleteItem(id);
+				return item ? json(res, 200, { ok: true, item }) : json(res, 404, { error: "ITEM_NOT_FOUND" });
+			}
 			return json(res, 404, { error: "NOT_FOUND" });
 		} catch (error) {
 			const invalidJson = error instanceof SyntaxError;
