@@ -33,4 +33,4 @@ TokenyTab 没有自己的服务器，也没有账号体系、统计或广告 SDK
 
 ## 联系方式
 
-问题或反馈请在 GitHub 提交 Issue：https://github.com/tokeny-ai/TokenyTab/issues
+问题或反馈请在 GitHub 提交 Issue：https://github.com/lan0980/TokenyTab-/issues
