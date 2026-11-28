@@ -6,7 +6,7 @@ import { pingModel } from "../../shared/ai/complete";
 import { apiKeyFor, CUSTOM_PROVIDER, listModels, listProviders } from "../../shared/ai/models";
 import { PROVIDER_ORDER, providerMeta } from "../../shared/ai/providerMeta";
 import { hasPermission, type OptionalPermission, requestPermission } from "../../shared/browser";
-import { disconnectBridge, getBridgeStatus, pairBridge, type BridgeStatus } from "../../shared/bridge";
+import { addMailAccount, deleteMailAccount, disconnectBridge, getBridgeStatus, listMailAccounts, pairBridge, syncMailAccount, type BridgeMailAccount, type BridgeStatus } from "../../shared/bridge";
 import { syncBridgeContent } from "../../shared/bridgeSync";
 import { newId, put, remove } from "../../shared/db";
 import { type FolderStatus, getFolderStatus, grantFolderAccess, pickFolder } from "../../shared/features/localfiles";
@@ -483,9 +483,17 @@ function Privacy() {
 	const [bridgeBusy, setBridgeBusy] = useState(false);
 	const [bridgeError, setBridgeError] = useState("");
 	const [bridgeSync, setBridgeSync] = useState("");
+	const [mailAccounts, setMailAccounts] = useState<BridgeMailAccount[]>([]);
+	const [mailName, setMailName] = useState("QQ 邮箱");
+	const [mailHost, setMailHost] = useState("imap.qq.com");
+	const [mailPort, setMailPort] = useState("993");
+	const [mailUser, setMailUser] = useState("");
+	const [mailPassword, setMailPassword] = useState("");
+	const [mailMessage, setMailMessage] = useState("");
 	useEffect(() => void getFolderStatus().then(setFolder), []);
 	useEffect(() => {
 		void getBridgeStatus().then(setBridgeStatus).catch(() => setBridgeStatus({ ok: false, paired: false, protocol: "tokenytab-bridge-v1", itemCount: 0 }));
+		void listMailAccounts().then(setMailAccounts).catch(() => setMailAccounts([]));
 	}, []);
 	const access = folder ? (folder.writable ? "可读写" : folder.readable ? "只读：生成的文件保存前会请你授权" : "需重新授权") : undefined;
 	return (
@@ -556,6 +564,49 @@ function Privacy() {
 					>
 						同步
 					</button>
+				</Row>
+			</Section>
+			<Section title="邮箱（只读）" hint="推荐 QQ/163/126 使用 IMAP；授权码保存在 Windows Credential Manager，不写入 SQLite 或配置文件。">
+				{mailAccounts.map((account) => (
+					<Row key={account.id} label={account.name} hint={`${account.username} · ${account.host}:${account.port}`}>
+						<div className="row">
+						<button type="button" className="btn sm" onClick={async () => {
+							try {
+								const result = await syncMailAccount(account.id);
+								setMailMessage(`已同步 ${result.synced} 封，未读 ${result.unread} 封`);
+							} catch (error) {
+								setMailMessage(error instanceof Error ? error.message : "邮箱同步失败");
+							}
+						}}>同步</button>
+						<button type="button" className="btn sm danger-text" onClick={async () => {
+							if (!confirm(`删除邮箱账号 ${account.name}？本地邮件缓存和凭据引用也会删除。`)) return;
+							try {
+								await deleteMailAccount(account.id);
+								setMailAccounts(await listMailAccounts());
+								setMailMessage(`已删除 ${account.name}`);
+							} catch (error) {
+								setMailMessage(error instanceof Error ? error.message : "邮箱账号删除失败");
+							}
+						}}>删除</button>
+						</div>
+					</Row>
+				))}
+				<Row label="账号名称"><input className="inp" value={mailName} onChange={(e) => setMailName(e.target.value)} /></Row>
+				<Row label="IMAP 主机"><input className="inp mono" value={mailHost} onChange={(e) => setMailHost(e.target.value)} /></Row>
+				<Row label="端口"><input className="inp num" value={mailPort} inputMode="numeric" onChange={(e) => setMailPort(e.target.value.replace(/\D/g, "").slice(0, 5))} /></Row>
+				<Row label="邮箱账号"><input className="inp" value={mailUser} autoComplete="email" onChange={(e) => setMailUser(e.target.value)} /></Row>
+				<Row label="授权码"><input className="inp mono" type="password" value={mailPassword} autoComplete="current-password" onChange={(e) => setMailPassword(e.target.value)} /></Row>
+				<Row label="操作" hint={mailMessage}>
+					<button type="button" className="btn sm" disabled={!mailName.trim() || !mailHost.trim() || !mailUser.trim() || !mailPassword.trim()} onClick={async () => {
+						try {
+							const account = await addMailAccount({ name: mailName, host: mailHost, port: Number(mailPort || "993"), secure: true, username: mailUser, password: mailPassword, folder: "INBOX" });
+							setMailAccounts(await listMailAccounts());
+							setMailPassword("");
+							setMailMessage(`已保存 ${account.name}；凭据已写入 Windows Credential Manager`);
+						} catch (error) {
+							setMailMessage(error instanceof Error ? error.message : "邮箱账号保存失败");
+						}
+					}}>保存并同步凭据</button>
 				</Row>
 			</Section>
 			<Section title="浏览器权限" hint="按需授权，随时可以撤销。">
