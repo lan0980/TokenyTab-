@@ -77,3 +77,18 @@ npm run bridge:mcp
 - `tokenytab_save_note`
 - `tokenytab_list_tasks`
 - `tokenytab_create_task`
+- `tokenytab_list_mail`
+- `tokenytab_get_mail`
+- `tokenytab_mark_mail_read`
+
+## 邮箱只读同步
+
+支持通过 IMAP 读取用户选择的账号；QQ 邮箱、163/126 邮箱等需使用对应的 IMAP 地址和授权码，不建议使用主密码。
+
+配置入口：
+
+```text
+Edge 扩展 → 设置 → 隐私与权限 → 邮箱（只读）
+```
+
+凭据保存到 Windows Credential Manager；SQLite 不保存授权码。邮件 HTML 会净化脚本、事件属性、跟踪图片和外部附件预览。当前不会发送、转发、删除或批量标记垃圾邮件。
