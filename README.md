@@ -1,6 +1,6 @@
 # TokenyTab
 
-> **社区项目声明：** 本项目是非官方社区开源项目，与 Tokeny 官方无隶属、授权或背书关系。Tokeny 名称及相关商标归其权利人所有。
+> **社区项目声明：** 本项目是非官方社区开源项目，与 Tokeny 官方无隶属、授权或背书关系，纯属个人魔改。
 
 AI 原生的新标签页：把浏览器上下文（标签页、历史、书签）、个人知识库、任务和专注整合成一个由 AI 驱动的个人工作台。AI 执行引擎是 [pi](https://github.com/earendil-works/pi)（`@earendil-works/pi-ai` + `@earendil-works/pi-agent-core`）。
 
