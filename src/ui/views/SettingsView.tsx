@@ -6,6 +6,7 @@ import { pingModel } from "../../shared/ai/complete";
 import { apiKeyFor, CUSTOM_PROVIDER, listModels, listProviders } from "../../shared/ai/models";
 import { PROVIDER_ORDER, providerMeta } from "../../shared/ai/providerMeta";
 import { hasPermission, type OptionalPermission, requestPermission } from "../../shared/browser";
+import { disconnectBridge, getBridgeStatus, pairBridge, type BridgeStatus } from "../../shared/bridge";
 import { newId, put, remove } from "../../shared/db";
 import { type FolderStatus, getFolderStatus, grantFolderAccess, pickFolder } from "../../shared/features/localfiles";
 import { listSkills } from "../../shared/features/skills";
@@ -476,11 +477,64 @@ function PermissionRow({ permission, label, hint }: { permission: OptionalPermis
 function Privacy() {
 	const [folder, setFolder] = useState<FolderStatus>();
 	const action = useAsyncAction();
+	const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus>();
+	const [pairCode, setPairCode] = useState("");
+	const [bridgeBusy, setBridgeBusy] = useState(false);
+	const [bridgeError, setBridgeError] = useState("");
 	useEffect(() => void getFolderStatus().then(setFolder), []);
+	useEffect(() => {
+		void getBridgeStatus().then(setBridgeStatus).catch(() => setBridgeStatus({ ok: false, paired: false, protocol: "tokenytab-bridge-v1", itemCount: 0 }));
+	}, []);
 	const access = folder ? (folder.writable ? "可读写" : folder.readable ? "只读：生成的文件保存前会请你授权" : "需重新授权") : undefined;
 	return (
 		<>
 			<PageHead icon={<span className="st-page-ico"><Icon name="shield" /></span>} title="隐私与权限" hint="数据全部保存在本机。只有你发起的 AI 请求，会把完成任务所需的片段发给你配置的模型服务商。" />
+			<Section title="本地 Bridge" hint="仅连接 127.0.0.1 上的本地 TokenyTab Bridge，不会向公网发送配对令牌。">
+				<Row label="连接状态" hint={bridgeError || (bridgeStatus ? (bridgeStatus.paired ? "已配对" : bridgeStatus.ok ? "Bridge 在线，等待配对" : "Bridge 未运行") : "正在检查")}>
+					<div className="row">
+						<input
+							className="inp mono"
+							value={pairCode}
+							placeholder="配对码"
+							inputMode="numeric"
+							maxLength={6}
+							onChange={(e) => setPairCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+						/>
+						<button
+							type="button"
+							className="btn sm"
+							disabled={bridgeBusy || pairCode.length !== 6}
+							onClick={async () => {
+								setBridgeBusy(true);
+								try {
+									await pairBridge(pairCode);
+									setBridgeStatus(await getBridgeStatus());
+									setPairCode("");
+									setBridgeError("");
+								} catch (error) {
+									setBridgeError(error instanceof Error ? error.message : "配对失败");
+								} finally {
+									setBridgeBusy(false);
+								}
+							}}
+						>
+							配对
+						</button>
+						{bridgeStatus?.paired && (
+							<button
+								type="button"
+								className="btn sm danger-text"
+								onClick={async () => {
+									await disconnectBridge();
+									setBridgeStatus(await getBridgeStatus().catch(() => bridgeStatus));
+								}}
+							>
+								断开
+							</button>
+						)}
+					</div>
+				</Row>
+			</Section>
 			<Section title="浏览器权限" hint="按需授权，随时可以撤销。">
 				<PermissionRow permission="history" label="浏览历史" hint="工作现场推荐、找回浏览记忆、周报" />
 				<PermissionRow permission="bookmarks" label="书签" hint="在对话中搜索书签" />
