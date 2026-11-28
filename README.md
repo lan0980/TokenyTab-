@@ -121,3 +121,35 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 ## 许可证
 
 [MIT](LICENSE)
+
+## 社区魔改说明
+
+以下修改由社区版本在上游 TokenyTab 基础上加入：
+
+| 修改 | 内容 |
+|---|---|
+| Microsoft Edge 适配 | Manifest V3、`edge://extensions` 加载、`edge120` 构建、Edge 侧边栏和商店资料 |
+| 外观抽屉对齐 | 标签列固定为 72px 控制列，分段控件等分且可随抽屉宽度收缩 |
+| 本地 Bridge | `127.0.0.1:43117` HTTP 服务、配对码、Bearer Token、SQLite |
+| 内容同步 | 笔记、任务、共享项的推送、拉取、软删除和版本冲突 |
+| MCP | Bridge stdio 工具：状态、笔记、任务、邮件 |
+| 邮箱只读 | IMAP 同步、邮件摘要、净化正文、未读状态；授权码由 Windows Credential Manager 保存 |
+| 邮件卡片 | 新增邮件卡片，展示未读数量、发件人、主题和摘要 |
+| 发布收尾 | CI、Manifest 校验、ZIP 根目录校验、SHA-256、贡献、安全、行为准则、变更日志 |
+| 仓库归属 | 仓库、隐私政策 Issue 链接、商店资料统一指向本社区仓库 |
+| 社区声明 | 明确本项目与 Tokeny 官方无隶属、授权或背书关系 |
+
+## 运行原理
+
+| 组件 | 运行依赖 |
+|---|---|
+| Edge UI | Microsoft Edge Chromium、Manifest V3、React、Vite、pi-ai/pi-agent-core |
+| 新标签页和侧边栏 | Edge 扩展页面、IndexedDB、`chrome.storage.local` |
+| Service Worker | Edge MV3 Service Worker；负责右键菜单、定时器、通知、离屏任务调度 |
+| 本地 Bridge | Node.js 22.5+、内置 `node:http`、Node SQLite |
+| MCP | Bridge 进程的 JSON-RPC stdio |
+| 邮箱读取 | IMAP：`imapflow`、`mailparser`、`sanitize-html` |
+| 邮箱凭据 | Windows Credential Manager；浏览器和 SQLite 不保存授权码明文 |
+| 构建和发布 | npm、Vite、TypeScript、GitHub Actions、PowerShell |
+| 数据位置 | 浏览器内 IndexedDB/Storage、Bridge 本地 SQLite、Windows 系统凭据库 |
+
