@@ -23,5 +23,5 @@ jobs:
         with:
           name: tokenytab-edge-preview
           path: |
-            release/tokenytab-edge-0.1.0.zip
+            release/tokenytab-edge-0.3.0.zip
             release/SHA256SUMS.txt
