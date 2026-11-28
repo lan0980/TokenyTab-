@@ -1,6 +1,6 @@
 # TokenyTab
 
-> **社区项目声明：** 本项目是非官方社区开源项目，与 Tokeny 官方无隶属、授权或背书关系，纯属个人魔改。
+> **社区项目声明：** 本项目是非官方社区开源项目，与 Tokeny 官方无隶属、授权或背书关系。Tokeny 名称及相关商标归其权利人所有。
 
 AI 原生的新标签页：把浏览器上下文（标签页、历史、书签）、个人知识库、任务和专注整合成一个由 AI 驱动的个人工作台。AI 执行引擎是 [pi](https://github.com/earendil-works/pi)（`@earendil-works/pi-ai` + `@earendil-works/pi-agent-core`）。
 
@@ -38,6 +38,16 @@ Microsoft Edge 打开 `edge://extensions` → 开启「开发者模式」→「�
 项目使用 Manifest V3；构建产物同时兼容基于 Chromium 的 Edge 和 Chrome。
 
 打开新标签页，点右上角设置图标进入「模型」：左侧选择渠道（DeepSeek、Kimi、智谱、Claude、OpenAI…或自定义 OpenAI 兼容端点）填写 API Key，再在「全局设置」里选默认模型。改动自动保存。
+
+### 本地 Bridge
+
+完整 Bridge 配置和配对说明见 [BRIDGE.md](BRIDGE.md)。Bridge 只监听 `127.0.0.1:43117`，不会监听局域网或公网：
+
+```powershell
+npm run bridge:start
+npm run bridge:test
+npm run bridge:mcp
+```
 
 ## 界面
 
