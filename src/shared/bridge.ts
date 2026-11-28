@@ -71,3 +71,70 @@ export async function listBridgeItems(type?: BridgeItem["type"]): Promise<Bridge
 	if (!response.ok) throw new Error(data.error || "BRIDGE_LIST_FAILED");
 	return data.items || [];
 }
+
+export interface BridgeMailAccount {
+	id: string;
+	name: string;
+	host: string;
+	port: number;
+	secure: boolean;
+	username: string;
+	folder: string;
+}
+
+export interface BridgeMail {
+	id: string;
+	accountId: string;
+	sender: string;
+	subject: string;
+	summary: string;
+	html: string;
+	text: string;
+	date: string;
+	unread: boolean;
+	attachments: { filename: string; size: number; contentType: string }[];
+}
+
+export async function listMailAccounts(): Promise<BridgeMailAccount[]> {
+	const response = await bridgeFetch("/v1/mail/accounts");
+	const data = (await response.json()) as { accounts?: BridgeMailAccount[]; error?: string };
+	if (!response.ok) throw new Error(data.error || "MAIL_ACCOUNTS_FAILED");
+	return data.accounts || [];
+}
+
+export async function addMailAccount(account: { name: string; host: string; port: number; secure: boolean; username: string; password: string; folder?: string }): Promise<BridgeMailAccount> {
+	const response = await bridgeFetch("/v1/mail/accounts", { method: "POST", body: JSON.stringify(account) });
+	const data = (await response.json()) as { account?: BridgeMailAccount; error?: string };
+	if (!response.ok || !data.account) throw new Error(data.error || "MAIL_ACCOUNT_FAILED");
+	return data.account;
+}
+
+export async function syncMailAccount(accountId: string): Promise<{ synced: number; unread: number }> {
+	const response = await bridgeFetch(`/v1/mail/accounts/${encodeURIComponent(accountId)}/sync`, { method: "POST", body: "{}" });
+	const data = (await response.json()) as { synced?: number; unread?: number; error?: string };
+	if (!response.ok) throw new Error(data.error || "MAIL_SYNC_FAILED");
+	return { synced: data.synced || 0, unread: data.unread || 0 };
+}
+
+export async function listBridgeMails(accountId?: string): Promise<BridgeMail[]> {
+	const query = accountId ? `?accountId=${encodeURIComponent(accountId)}` : "";
+	const response = await bridgeFetch(`/v1/mail${query}`);
+	const data = (await response.json()) as { mails?: BridgeMail[]; error?: string };
+	if (!response.ok) throw new Error(data.error || "MAIL_LIST_FAILED");
+	return data.mails || [];
+}
+
+export async function markBridgeMail(id: string, unread: boolean): Promise<BridgeMail> {
+	const response = await bridgeFetch(`/v1/mail/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ unread }) });
+	const data = (await response.json()) as { mail?: BridgeMail; error?: string };
+	if (!response.ok || !data.mail) throw new Error(data.error || "MAIL_UPDATE_FAILED");
+	return data.mail;
+}
+
+export async function deleteMailAccount(accountId: string): Promise<void> {
+	const response = await bridgeFetch(`/v1/mail/accounts/${encodeURIComponent(accountId)}`, { method: "DELETE" });
+	if (!response.ok) {
+		const data = (await response.json()) as { error?: string };
+		throw new Error(data.error || "MAIL_ACCOUNT_DELETE_FAILED");
+	}
+}
