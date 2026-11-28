@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.tokenytab/
 *.log
 # local design prototypes, not part of the extension
 prototypes/
