@@ -33,3 +33,9 @@ TokenyTab 使用 Manifest V3，基于 Microsoft Edge 支持的 Chromium 扩展 A
 - `icons/`
 
 提交 Microsoft Edge 加载项时，可使用 `release/` 中的商店图标、宣传图和截图。
+
+可使用以下命令生成 Edge 安装包：
+
+```powershell
+npm run package:edge
+```
