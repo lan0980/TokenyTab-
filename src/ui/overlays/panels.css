@@ -50,7 +50,8 @@ button.lib-item:hover { border-color: var(--border-2); background: color-mix(in 
 .ap-card > * + .ap-row { border-top: 1px solid var(--border); }
 .ap-row > span:first-child { color: var(--fg); }
 .ap-card > .wps, .ap-card > .icon-preview { margin: 14px 0; }
-.ap-card .choice button { min-width: 34px; }
+.ap-card .choice { width: 100%; }
+.ap-card .choice button { flex: 1 1 0; min-width: 34px; padding-inline: 6px; }
 .ap-card > .ap-hint { margin: -4px 0 0; padding: 0 0 10px; color: var(--muted); font-size: var(--fs-xs); line-height: var(--lh); }
 .ap-range input[type="range"] { flex: 1; max-width: 150px; }
 .ap-range output { width: 48px; }
