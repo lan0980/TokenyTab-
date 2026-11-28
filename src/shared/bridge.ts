@@ -32,3 +32,42 @@ export async function pairBridge(code: string): Promise<{ ok: boolean; clientId:
 export async function disconnectBridge(): Promise<void> {
 	await chrome.storage.local.remove(BRIDGE_TOKEN_KEY);
 }
+
+export interface BridgeItem {
+	id: string;
+	type: "page" | "selection" | "note" | "task" | "mail";
+	title: string;
+	content: string;
+	source: "extension" | "tokeny" | "mail";
+	createdAt: string;
+	updatedAt: string;
+	version: number;
+	deletedAt?: string | null;
+}
+
+async function bridgeFetch(path: string, init: RequestInit = {}): Promise<Response> {
+	const { bridgeToken } = await chrome.storage.local.get(BRIDGE_TOKEN_KEY);
+	if (typeof bridgeToken !== "string" || !bridgeToken) throw new Error("BRIDGE_NOT_PAIRED");
+	const headers = new Headers(init.headers);
+	headers.set("authorization", `Bearer ${bridgeToken}`);
+	if (init.method && init.method !== "GET") headers.set("content-type", "application/json");
+	return fetch(`${BRIDGE_URL}${path}`, { ...init, headers, cache: "no-store" });
+}
+
+export async function saveBridgeItem(item: Omit<BridgeItem, "createdAt" | "updatedAt" | "version" | "deletedAt"> & Partial<Pick<BridgeItem, "id" | "version">>): Promise<BridgeItem> {
+	const response = await bridgeFetch(item.id ? `/v1/items/${encodeURIComponent(item.id)}` : "/v1/items", {
+		method: item.id ? "PUT" : "POST",
+		body: JSON.stringify(item),
+	});
+	const data = (await response.json()) as { item?: BridgeItem; error?: string };
+	if (!response.ok || !data.item) throw new Error(data.error || "BRIDGE_SAVE_FAILED");
+	return data.item;
+}
+
+export async function listBridgeItems(type?: BridgeItem["type"]): Promise<BridgeItem[]> {
+	const query = type ? `?type=${encodeURIComponent(type)}` : "";
+	const response = await bridgeFetch(`/v1/items${query}`);
+	const data = (await response.json()) as { items?: BridgeItem[]; error?: string };
+	if (!response.ok) throw new Error(data.error || "BRIDGE_LIST_FAILED");
+	return data.items || [];
+}
