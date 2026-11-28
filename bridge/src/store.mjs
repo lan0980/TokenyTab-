@@ -75,6 +75,18 @@ export class BridgeStore {
 		return this.db.prepare("SELECT id,type,title,content,source,created_at AS createdAt,updated_at AS updatedAt,version,deleted_at AS deletedAt FROM items WHERE id=?").get(id);
 	}
 
+	getItem(id) {
+		return this.db.prepare("SELECT id,type,title,content,source,created_at AS createdAt,updated_at AS updatedAt,version,deleted_at AS deletedAt FROM items WHERE id=?").get(id) ?? null;
+	}
+
+	deleteItem(id) {
+		const existing = this.getItem(id);
+		if (!existing) return null;
+		const now = new Date().toISOString();
+		this.db.prepare("UPDATE items SET deleted_at=?,updated_at=?,version=version+1 WHERE id=?").run(now, now, id);
+		return this.getItem(id);
+	}
+
 	close() {
 		this.db.close();
 	}
