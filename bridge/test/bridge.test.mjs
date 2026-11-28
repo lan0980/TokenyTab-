@@ -48,5 +48,26 @@ test("Bridge only exposes loopback and supports pairing/status/items", async () 
 
 		const items = await fetch(`${base}/v1/items?type=note`, { headers: { authorization: `Bearer ${pair.token}` } }).then((r) => r.json());
 		assert.equal(items.items.length, 1);
+
+		const updated = await fetch(`${base}/v1/items/${saved.item.id}`, {
+			method: "PUT",
+			headers: { authorization: `Bearer ${pair.token}`, "content-type": "application/json" },
+			body: JSON.stringify({ title: "Updated", content: "World", source: "tokeny" }),
+		}).then((r) => r.json());
+		assert.equal(updated.item.title, "Updated");
+		assert.equal(updated.item.version, 2);
+
+		const deleted = await fetch(`${base}/v1/items/${saved.item.id}`, {
+			method: "DELETE",
+			headers: { authorization: `Bearer ${pair.token}` },
+		}).then((r) => r.json());
+		assert.ok(deleted.item.deletedAt);
+
+		const conflict = await fetch(`${base}/v1/items/${saved.item.id}`, {
+			method: "PUT",
+			headers: { authorization: `Bearer ${pair.token}`, "content-type": "application/json" },
+			body: JSON.stringify({ title: "Stale", content: "Stale", source: "tokeny", version: 1 }),
+		});
+		assert.equal(conflict.status, 409);
 	});
 });
