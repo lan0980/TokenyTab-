@@ -75,3 +75,5 @@ npm run bridge:mcp
 - `tokenytab_status`
 - `tokenytab_list_items`
 - `tokenytab_save_note`
+- `tokenytab_list_tasks`
+- `tokenytab_create_task`
