@@ -2,6 +2,7 @@
 import { ArrowDown, ArrowUp, Briefcase, Check, ExternalLink, Play, RotateCcw, RotateCw, Sparkles, Trash2, Wand, X } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 import { closeTabs, hasPermission, hostOf, listTabs, requestPermission, type TabInfo, toSavedTab } from "../../shared/browser";
+import { listBridgeMails, markBridgeMail, type BridgeMail } from "../../shared/bridge";
 import { get, getAll, latest, put, remove } from "../../shared/db";
 import { buildBrief } from "../../shared/features/brief";
 import { reviewFocusSession, startFocus } from "../../shared/features/focus";
@@ -128,6 +129,37 @@ export function ResumeCard() {
 // ── 任务 ───────────────────────────────────────────────────────────
 
 /** Due date as people say it: 今天 / 明天 / 逾期 / 11/30. */
+export function MailCard() {
+	const [mails, setMails] = useState<BridgeMail[]>([]);
+	const action = useAsyncAction();
+	const refresh = () => action.run(async () => setMails(await listBridgeMails()));
+	useEffect(() => { void refresh(); }, []);
+	const unread = mails.filter((mail) => mail.unread).length;
+	return (
+		<CardFrame icon="mail" tone="blue" title="邮件" subtitle={mails.length ? `${unread} 封未读 · 最近 ${mails.length} 封` : "本地 Bridge 邮件"}>
+			<Status action={action} />
+			{mails.length === 0 && !action.busy ? <Empty>尚未同步邮件。请在设置 → 隐私与权限中保存邮箱账号并同步。</Empty> : (
+				<div className="rows threads">
+					{mails.slice(0, 12).map((mail) => (
+						<div key={mail.id} className={`thread${mail.unread ? " waiting" : ""}`}>
+							<div className="thread-main">
+								<b className="thread-title ellipsis">{mail.subject}</b>
+								<div className="thread-sum ellipsis">{mail.sender}</div>
+								<div className="thread-sum ellipsis">{mail.summary || "（无正文摘要）"}</div>
+							</div>
+							<div className="row-end">
+								<button type="button" className="btn sm" onClick={() => void markBridgeMail(mail.id, false).then((next) => setMails((all) => all.map((m) => m.id === next.id ? next : m)))}>
+									{mail.unread ? "标记已读" : "未读"}
+								</button>
+							</div>
+						</div>
+					))}
+				</div>
+			)}
+		</CardFrame>
+	);
+}
+
 function dueLabel(due: string, done: boolean): { text: string; late: boolean } {
 	const day = today();
 	if (due === day) return { text: "今天", late: false };
