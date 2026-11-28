@@ -5,8 +5,8 @@
   - 商店图标 128×128：`icon-128x128.png`（Chrome）；徽标 300×300：`logo-300x300.png`（Edge）
   - 截图 1280×800：`screenshot-home / chat / cards-dark / tools`
   - 小型宣传图 440×280：`promo-small-440x280.png`；顶部宣传图 1400×560：`promo-marquee-1400x560.png`
-- 隐私政策网址：https://github.com/tokeny-ai/TokenyTab/blob/main/PRIVACY.md
-- 主页 / 支持网址：https://github.com/tokeny-ai/TokenyTab
+- 隐私政策网址：https://github.com/lan0980/TokenyTab-/blob/main/PRIVACY.md
+- 主页 / 支持网址：https://github.com/lan0980/TokenyTab-
 - 类别：工作效率（Chrome: Productivity / Workflow & Planning；Edge: Productivity）
 - 语言：中文（简体）
 
@@ -47,7 +47,7 @@ TokenyTab 把新标签页变成由 AI 驱动的个人工作台。
 · AI 请求从你的浏览器直接发给你配置的模型服务商
 · 浏览历史、书签是可选权限，默认关闭
 
-开源（MIT）：https://github.com/tokeny-ai/TokenyTab
+开源（MIT）：https://github.com/lan0980/TokenyTab-
 
 ## 单一用途说明（Chrome）
 
