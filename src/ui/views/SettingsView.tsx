@@ -7,6 +7,7 @@ import { apiKeyFor, CUSTOM_PROVIDER, listModels, listProviders } from "../../sha
 import { PROVIDER_ORDER, providerMeta } from "../../shared/ai/providerMeta";
 import { hasPermission, type OptionalPermission, requestPermission } from "../../shared/browser";
 import { disconnectBridge, getBridgeStatus, pairBridge, type BridgeStatus } from "../../shared/bridge";
+import { syncBridgeContent } from "../../shared/bridgeSync";
 import { newId, put, remove } from "../../shared/db";
 import { type FolderStatus, getFolderStatus, grantFolderAccess, pickFolder } from "../../shared/features/localfiles";
 import { listSkills } from "../../shared/features/skills";
@@ -481,6 +482,7 @@ function Privacy() {
 	const [pairCode, setPairCode] = useState("");
 	const [bridgeBusy, setBridgeBusy] = useState(false);
 	const [bridgeError, setBridgeError] = useState("");
+	const [bridgeSync, setBridgeSync] = useState("");
 	useEffect(() => void getFolderStatus().then(setFolder), []);
 	useEffect(() => {
 		void getBridgeStatus().then(setBridgeStatus).catch(() => setBridgeStatus({ ok: false, paired: false, protocol: "tokenytab-bridge-v1", itemCount: 0 }));
@@ -533,6 +535,27 @@ function Privacy() {
 							</button>
 						)}
 					</div>
+				</Row>
+				<Row label="内容同步" hint={bridgeSync || "手动同步笔记和任务；Bridge 离线不会阻止扩展使用"}>
+					<button
+						type="button"
+						className="btn sm"
+						disabled={!bridgeStatus?.paired || bridgeBusy}
+						onClick={async () => {
+							setBridgeBusy(true);
+							try {
+								const result = await syncBridgeContent();
+								setBridgeSync(`已推送 ${result.pushed} 项，拉取 ${result.pulled} 项`);
+								setBridgeStatus(await getBridgeStatus());
+							} catch (error) {
+								setBridgeError(error instanceof Error ? error.message : "同步失败");
+							} finally {
+								setBridgeBusy(false);
+							}
+						}}
+					>
+						同步
+					</button>
 				</Row>
 			</Section>
 			<Section title="浏览器权限" hint="按需授权，随时可以撤销。">
