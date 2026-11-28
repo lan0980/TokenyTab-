@@ -2,6 +2,8 @@ import { createServer as createHttpServer } from "node:http";
 import { randomInt } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { BridgeStore } from "./store.mjs";
+import { credentialTarget, markMailSeen, saveMailCredential, syncMailbox } from "./mail.mjs";
+import { deleteCredential } from "./credentials.mjs";
 
 export function createBridgeServer({ port = Number(process.env.TOKENYTAB_BRIDGE_PORT || 43117), dbPath, pairingCode } = {}) {
 	const store = new BridgeStore(dbPath);
@@ -96,6 +98,71 @@ export function createBridgeServer({ port = Number(process.env.TOKENYTAB_BRIDGE_
 				const id = decodeURIComponent(url.pathname.slice("/v1/items/".length));
 				const item = store.deleteItem(id);
 				return item ? json(res, 200, { ok: true, item }) : json(res, 404, { error: "ITEM_NOT_FOUND" });
+			}
+			if (req.method === "GET" && url.pathname === "/v1/mail/accounts") {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				return json(res, 200, { ok: true, accounts: store.listMailAccounts() });
+			}
+			if (req.method === "POST" && url.pathname === "/v1/mail/accounts") {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const body = await readJson(req);
+				if (!body.name || !body.host || !body.username || typeof body.password !== "string" || !body.password) return json(res, 400, { error: "INVALID_MAIL_ACCOUNT" });
+				const port = Number(body.port || 993);
+				if (!Number.isInteger(port) || port < 1 || port > 65535) return json(res, 400, { error: "INVALID_IMAP_PORT" });
+				const account = store.saveMailAccount({
+					id: body.id,
+					name: body.name,
+					host: body.host,
+					port,
+					secure: body.secure !== false,
+					username: body.username,
+					folder: body.folder || "INBOX",
+				});
+				await saveMailCredential(account.id, body.username, body.password);
+				return json(res, 200, { ok: true, account });
+			}
+			if (req.method === "DELETE" && url.pathname.startsWith("/v1/mail/accounts/")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.slice("/v1/mail/accounts/".length));
+				if (!store.getMailAccount(id)) return json(res, 404, { error: "MAIL_ACCOUNT_NOT_FOUND" });
+				store.deleteMailAccount(id);
+				await deleteCredential(credentialTarget(id));
+				return json(res, 200, { ok: true });
+			}
+			if (req.method === "POST" && url.pathname.startsWith("/v1/mail/accounts/") && url.pathname.endsWith("/sync")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.split("/")[4]);
+				const account = store.getMailAccount(id);
+				if (!account) return json(res, 404, { error: "MAIL_ACCOUNT_NOT_FOUND" });
+				const mails = await syncMailbox(account);
+				store.upsertMails(mails);
+				return json(res, 200, { ok: true, synced: mails.length, unread: mails.filter((mail) => mail.unread).length });
+			}
+			if (req.method === "GET" && url.pathname === "/v1/mail") {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const limit = url.searchParams.get("limit");
+				const offset = url.searchParams.get("offset");
+				const accountId = url.searchParams.get("accountId") || undefined;
+				const unread = url.searchParams.get("unread");
+				return json(res, 200, { ok: true, mails: store.listMails({ limit, offset, accountId, unread: unread === "true" ? true : undefined }) });
+			}
+			if (req.method === "GET" && url.pathname.startsWith("/v1/mail/")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.slice("/v1/mail/".length));
+				const mail = store.getMail(id);
+				return mail ? json(res, 200, { ok: true, mail }) : json(res, 404, { error: "MAIL_NOT_FOUND" });
+			}
+			if (req.method === "PATCH" && url.pathname.startsWith("/v1/mail/")) {
+				if (!authorized(req)) return json(res, 401, { error: "UNAUTHORIZED" });
+				const id = decodeURIComponent(url.pathname.slice("/v1/mail/".length));
+				const body = await readJson(req);
+				const mail = store.getMail(id);
+				if (!mail) return json(res, 404, { error: "MAIL_NOT_FOUND" });
+				if (typeof body.unread !== "boolean") return json(res, 400, { error: "INVALID_MAIL_STATE" });
+				const account = store.getMailAccount(mail.accountId);
+				if (!account) return json(res, 404, { error: "MAIL_ACCOUNT_NOT_FOUND" });
+				await markMailSeen(account, mail.uid, !body.unread);
+				return json(res, 200, { ok: true, mail: store.setMailUnread(id, body.unread) });
 			}
 			return json(res, 404, { error: "NOT_FOUND" });
 		} catch (error) {
