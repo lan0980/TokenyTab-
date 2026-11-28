@@ -1,0 +1,74 @@
+import readline from "node:readline";
+import { BridgeStore } from "./store.mjs";
+
+const store = new BridgeStore();
+
+const tools = [
+	{
+		name: "tokenytab_status",
+		description: "Get local TokenyTab Bridge status.",
+		inputSchema: { type: "object", properties: {}, additionalProperties: false },
+	},
+	{
+		name: "tokenytab_list_items",
+		description: "List local shared items.",
+		inputSchema: {
+			type: "object",
+			properties: { type: { type: "string", enum: ["page", "selection", "note", "task", "mail"] }, limit: { type: "integer", minimum: 1, maximum: 200 }, offset: { type: "integer", minimum: 0 } },
+			additionalProperties: false,
+		},
+	},
+	{
+		name: "tokenytab_save_note",
+		description: "Save a note to the local Bridge.",
+		inputSchema: {
+			type: "object",
+			required: ["title", "content"],
+			properties: { title: { type: "string", minLength: 1, maxLength: 240 }, content: { type: "string", minLength: 1, maxLength: 100000 }, source: { type: "string", enum: ["tokeny", "extension", "mail"] } },
+			additionalProperties: false,
+		},
+	},
+];
+
+const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
+const rl = readline.createInterface({ input: process.stdin, terminal: false });
+
+rl.on("line", (line) => {
+	if (!line.trim()) return;
+	let request;
+	try {
+		request = JSON.parse(line);
+	} catch {
+		return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+	}
+	let result;
+	try {
+		switch (request.method) {
+			case "initialize":
+				result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "tokenytab-bridge", version: "0.1.0" } };
+				break;
+			case "notifications/initialized":
+				return;
+			case "tools/list":
+				result = { tools };
+				break;
+			case "tools/call": {
+				const name = request.params?.name;
+				const args = request.params?.arguments || {};
+				if (name === "tokenytab_status") result = { content: [{ type: "text", text: JSON.stringify({ ok: true, protocol: "tokenytab-bridge-v1", itemCount: store.listItems({ limit: 200 }).length }) }] };
+				else if (name === "tokenytab_list_items") result = { content: [{ type: "text", text: JSON.stringify(store.listItems(args)) }] };
+				else if (name === "tokenytab_save_note") {
+					if (typeof args.title !== "string" || !args.title.trim() || typeof args.content !== "string" || !args.content.trim()) throw new Error("title and content are required");
+					const item = store.saveItem({ type: "note", title: args.title, content: args.content, source: args.source || "tokeny" });
+					result = { content: [{ type: "text", text: JSON.stringify(item) }] };
+				} else throw new Error(`Unknown tool: ${name}`);
+				break;
+			}
+			default:
+				throw new Error(`Method not found: ${request.method}`);
+		}
+		send({ jsonrpc: "2.0", id: request.id, result });
+	} catch (error) {
+		send({ jsonrpc: "2.0", id: request.id, error: { code: -32602, message: error instanceof Error ? error.message : "Invalid request" } });
+	}
+});
