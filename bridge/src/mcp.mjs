@@ -1,5 +1,6 @@
 import readline from "node:readline";
 import { BridgeStore } from "./store.mjs";
+import { markMailSeen } from "./mail.mjs";
 
 const store = new BridgeStore();
 
@@ -43,12 +44,31 @@ const tools = [
 			additionalProperties: false,
 		},
 	},
+	{
+		name: "tokenytab_list_mail",
+		description: "List locally synchronized mail.",
+		inputSchema: {
+			type: "object",
+			properties: { accountId: { type: "string" }, unread: { type: "boolean" }, limit: { type: "integer", minimum: 1, maximum: 200 }, offset: { type: "integer", minimum: 0 } },
+			additionalProperties: false,
+		},
+	},
+	{
+		name: "tokenytab_get_mail",
+		description: "Get one locally synchronized mail message.",
+		inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string", minLength: 1, maxLength: 256 } }, additionalProperties: false },
+	},
+	{
+		name: "tokenytab_mark_mail_read",
+		description: "Mark a synchronized mail message read or unread.",
+		inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string", minLength: 1, maxLength: 256 }, unread: { type: "boolean" } }, additionalProperties: false },
+	},
 ];
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
 
-rl.on("line", (line) => {
+rl.on("line", async (line) => {
 	if (!line.trim()) return;
 	let request;
 	try {
@@ -87,6 +107,21 @@ rl.on("line", (line) => {
 						source: "tokeny",
 					});
 					result = { content: [{ type: "text", text: JSON.stringify(item) }] };
+				} else if (name === "tokenytab_list_mail") {
+					result = { content: [{ type: "text", text: JSON.stringify(store.listMails(args)) }] };
+				} else if (name === "tokenytab_get_mail") {
+					if (typeof args.id !== "string" || !args.id) throw new Error("id is required");
+					const mail = store.getMail(args.id);
+					if (!mail) throw new Error("MAIL_NOT_FOUND");
+					result = { content: [{ type: "text", text: JSON.stringify(mail) }] };
+				} else if (name === "tokenytab_mark_mail_read") {
+					if (typeof args.id !== "string" || !args.id) throw new Error("id is required");
+					const mail = store.getMail(args.id);
+					if (!mail) throw new Error("MAIL_NOT_FOUND");
+					const unread = args.unread === true;
+					const account = store.getMailAccount(mail.accountId);
+					if (account) await markMailSeen(account, mail.uid, !unread);
+					result = { content: [{ type: "text", text: JSON.stringify(store.setMailUnread(args.id, unread)) }] };
 				} else throw new Error(`Unknown tool: ${name}`);
 				break;
 			}
