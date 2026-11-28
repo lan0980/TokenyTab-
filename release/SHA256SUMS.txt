@@ -1,1 +1,1 @@
-08aa2d4b30acc87c01bd6b2e643bf1eae84205e4219dd54e962fa55858a8ef64  tokenytab-edge-0.1.0.zip
+f8f1545f546e39ec2ac5ae6239a67a680d89198bc1df1d67cc71ac2265774122  tokenytab-edge-0.3.0.zip
