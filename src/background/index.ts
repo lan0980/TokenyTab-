@@ -1,3 +1,5 @@
+import "./wb-sync";
+
 // Service worker: event wiring only. AI jobs are delegated to the offscreen document because
 // pi-ai lazy-loads provider SDKs with dynamic import(), which service workers do not allow.
 import { hostOf, readTab } from "../shared/browser";
@@ -121,8 +123,4 @@ chrome.tabs.onUpdated.addListener(async (_tabId, change, tab) => {
 			message: `你正在专注「${focus.goal}」，还剩 ${left} 分钟。${host} 可以等等。`,
 		});
 	}
-});
-
-chrome.notifications.onClicked.addListener((id) => {
-	if (id.startsWith("focus-")) void chrome.tabs.create({});
 });
