@@ -1,46 +1,88 @@
-/* 情绪模块样式 */
-.mood-view { display: flex; flex-direction: column; gap: 18px; max-width: 640px; }
+/* 生活模块：心情日记 */
+/* 点表情即记 */
+.mood-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.mood-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0 8px; border-radius: var(--radius-sm);
+  border: 1.5px solid transparent; background: var(--input-bg); color: var(--text-2); cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
+.mood-btn b { font-size: 34px; line-height: 1.15; font-weight: 400; }
+.mood-btn span { font-size: 12px; color: var(--muted); }
+.mood-btn:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--accent-soft); }
+.mood-btn:active { transform: scale(.95); }
+.mood-opts { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.mood-energy { font-size: 12.5px; }
+.mood-energy .seg button { padding: 4px 10px; }
+.mood-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.mood-tags .chip { cursor: pointer; font-size: 12px; }
+.mood-today { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.mood-today:empty { display: none; }
+.mood-tchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: 12px; color: var(--muted); padding: 2px 9px 2px 4px;
+  border-radius: var(--pill); background: var(--input-bg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mood-tchip b { font-size: 16px; font-weight: 400; }
 
-.mood-card {
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius);
-  box-shadow: var(--card-shadow);
-  backdrop-filter: blur(var(--card-blur));
-  padding: 18px;
-}
+/* 月历热力 */
+.mood-cal .card-h { gap: 4px; }
+.mood-cal .icon-btn:disabled { opacity: .3; cursor: default; }
+.mood-now, .mood-cal { align-self: stretch; }
+.mood-w7 { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.mood-w7 .mood-hweek b { font-size: 18px; min-height: 24px; }
+.mood-grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.mood-wd { text-align: center; font-size: 11.5px; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.mood-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 40px;
+  border-radius: var(--radius-sm); background: var(--input-bg); border: 1.5px solid transparent; }
+.mood-cell span { position: absolute; left: 6px; top: 3px; font-size: 10.5px; color: var(--muted); font-family: var(--font-num); }
+.mood-cell b { font-size: 20px; font-weight: 400; line-height: 1; margin-top: 6px; }
+.mood-cell.on { background: color-mix(in srgb, var(--accent) var(--p, 30%), var(--input-bg)); }
+.mood-cell.hi span { color: var(--text-2); }
+.mood-cell.today { border-color: var(--accent); }
+.mood-cell.future { opacity: .4; }
+.mood-dist { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 15px; }
+.mood-dist b { font-size: 12px; margin-left: 3px; color: var(--text-2); }
+.mood-dist .spacer { flex: 1; }
+.mood-legend { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+.mood-legend i { width: 14px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--accent) var(--p), var(--input-bg)); }
 
-.mood-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.mood-head h3 { font-size: 15px; font-weight: 700; }
+/* 折线图例 */
+.mood-key { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.mood-key i { width: 10px; height: 10px; border-radius: 3px; }
 
-.mood-score { font-family: var(--font-num); color: var(--accent); font-weight: 700; }
+/* 标签与心情 */
+.mood-corr { max-height: 236px; }
+.mood-crow { display: grid; grid-template-columns: 78px minmax(60px, 1fr) 62px 40px 40px; align-items: center; gap: 8px; padding: 6px 2px; font-size: 12.5px;
+  border-bottom: 1px dashed var(--line); }
+.mood-crow:last-child { border-bottom: 0; }
+.mood-crow b { font-weight: 600; }
+.mood-crow em { font-style: normal; font-family: var(--font-num); font-weight: 650; text-align: right; }
+.mood-crow em.pos { color: var(--ok); } .mood-crow em.neg { color: var(--warn); }
+.mood-crow > span.muted { text-align: right; font-size: 11.5px; }
+.mood-cbar { position: relative; height: 10px; border-radius: var(--pill); background: var(--input-bg); }
+.mood-cbar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; background: var(--line); }
+.mood-cbar i { position: absolute; top: 0; bottom: 0; border-radius: var(--pill); }
+.mood-cbar i.pos { left: 50%; background: var(--ok); }
+.mood-cbar i.neg { right: 50%; background: var(--warn); }
 
-.mood-scale { display: flex; gap: 10px; margin-bottom: 14px; }
+/* 列表 */
+.mood-list { max-height: 420px; }
+.mood-item .ico { font-size: 20px; }
+.mood-acts { display: flex; opacity: 0; transition: opacity .2s; flex: none; }
+.mood-item:hover .mood-acts, .mood-item:focus-within .mood-acts { opacity: 1; }
 
-.mood-btn {
-  width: 44px; height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--input-bg);
-  color: var(--text-2);
-  font-size: 16px;
-  cursor: pointer;
-  transition: all .15s;
-}
+/* 首页卡片 */
+.mood-home { display: flex; flex-direction: column; gap: 10px; }
+.mood-hnow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mood-hbig { font-size: 38px; line-height: 1; }
+.mood-hnow .grow { display: flex; flex-direction: column; min-width: 0; }
+.mood-hnow b { font-size: 13.5px; font-weight: 650; }
+.mood-hnow .grow span { font-size: 12px; color: var(--muted); }
+.mood-hpick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mood-hpick button { font-size: 22px; padding: 4px 0; border-radius: var(--radius-sm); border: 1.5px solid transparent; background: var(--input-bg); cursor: pointer; transition: transform .15s, border-color .15s; }
+.mood-hpick button:hover { transform: translateY(-2px); border-color: var(--accent); }
+.mood-hweek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.mood-hweek span { display: flex; flex-direction: column; align-items: center; padding: 3px 0 2px; border-radius: var(--radius-sm); background: var(--input-bg); border: 1.5px solid transparent; }
+.mood-hweek span.on { background: color-mix(in srgb, var(--accent) var(--p, 30%), var(--input-bg)); }
+.mood-hweek span.today { border-color: var(--accent); }
+.mood-hweek b { font-size: 14px; font-weight: 400; min-height: 18px; line-height: 1.3; }
+.mood-hweek em { font-style: normal; font-size: 10.5px; color: var(--muted); }
+.mood-hweek span.on em { color: var(--text-2); }
 
-.mood-btn.on {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  transform: scale(1.08);
-}
-
-.mood-btn:hover { border-color: var(--accent); }
-
-#mood-note { margin-bottom: 12px; }
-
-.mood-chart { width: 100%; }
-
-@media (max-width: 640px) {
-  .mood-scale { flex-wrap: wrap; }
+@media (max-width: 1180px) {
+  .mood-grid > .c7, .mood-grid > .c5 { grid-column: 1 / -1; }
 }
