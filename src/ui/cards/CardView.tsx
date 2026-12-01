@@ -23,6 +23,7 @@ import { CalendarCard, CountdownDaysCard, HabitsCard, MemoCard, WorldClockCard }
 import { ChartCard, EntityCard, MediaCard, ProsConsCard, TimelineCard } from "./rich";
 import { SitesCard } from "./sites";
 import { WidgetCard } from "./widgets";
+import { WorkbenchCard } from "./workbench";
 
 function CardBody({ card }: { card: CardSpec }) {
 	switch (card.kind) {
@@ -106,6 +107,8 @@ function CardBody({ card }: { card: CardSpec }) {
 			return <WorldClockCard />;
 		case "habits":
 			return <HabitsCard />;
+		case "workbench":
+			return <WorkbenchCard />;
 	}
 }
 

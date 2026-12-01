@@ -14,6 +14,7 @@ const KIND_ICONS: Record<CardKind, IconName> = {
 	focus: "target",
 	weather: "sun",
 	widget: "blocks",
+	workbench: "layout",
 	tabs: "layers",
 	workspaces: "briefcase",
 	notes: "bookmark",
