@@ -34,6 +34,7 @@ const LIBRARY: { group: string; entries: LibraryEntry[] }[] = [
 			{ card: { kind: "notes" }, icon: "bookmark", tone: "pink", title: "最近收藏", note: "知识库里的新内容" },
 			{ card: { kind: "workspaces" }, icon: "briefcase", tone: "teal", title: "工作区", note: "一键恢复一组标签" },
 			{ card: { kind: "tabs" }, icon: "layers", tone: "blue", title: "标签页", note: "当前打开的标签" },
+			{ card: { kind: "workbench" }, icon: "layout", tone: "violet", title: "个人工作台", note: "今日焦点 · 待办 · 番茄钟 · 习惯（本地面板，Tokeny 技能联动）" },
 		],
 	},
 	{
@@ -127,113 +128,113 @@ export function CustomizeDrawer() {
 	return (
 		<aside className="drawer view v-customize">
 			<div className="drawer-head">
-				<span className="drawer-ico">
-					<Icon name="layout" />
-				</span>
-				<h2 className="grow">定制首页</h2>
-				<button type="button" className="btn primary sm" onClick={() => go("home")}>
-					完成
-				</button>
-			</div>
-			<div className="drawer-body">
-				<section className="ap-sec d-sec">
-					<h3>
-						<Icon name="compass" size="s" />
-						首页显示
-					</h3>
-					<div className="ap-card">
-						<Switch label="问候与今日摘要" on={appearance.showGreeting} onToggle={() => void saveAppearance({ showGreeting: !appearance.showGreeting })} />
-						<Switch label="网站导航" on={appearance.showNav} onToggle={() => void saveAppearance({ showNav: !appearance.showNav })} />
-						<Switch label="常用卡片" on={appearance.showPinned} onToggle={() => void saveAppearance({ showPinned: !appearance.showPinned })} />
-						<div className="ap-row">
-							<span>导航每行</span>
-							<span className="choice">
-								{NAV_COLS.map((n) => (
-									<button key={n} type="button" className={appearance.navCols === n ? "on" : ""} onClick={() => void saveAppearance({ navCols: n })}>
-										{n}
-									</button>
-								))}
-							</span>
+			<span className="drawer-ico">
+				<Icon name="layout" />
+			</span>
+			<h2 className="grow">定制首页</h2>
+			<button type="button" className="btn primary sm" onClick={() => go("home")}>
+				完成
+			</button>
+		</div>
+		<div className="drawer-body">
+			<section className="ap-sec d-sec">
+				<h3>
+					<Icon name="compass" size="s" />
+					首页显示
+				</h3>
+				<div className="ap-card">
+					<Switch label="问候与今日摘要" on={appearance.showGreeting} onToggle={() => void saveAppearance({ showGreeting: !appearance.showGreeting })} />
+					<Switch label="网站导航" on={appearance.showNav} onToggle={() => void saveAppearance({ showNav: !appearance.showNav })} />
+					<Switch label="常用卡片" on={appearance.showPinned} onToggle={() => void saveAppearance({ showPinned: !appearance.showPinned })} />
+					<div className="ap-row">
+						<span>导航每行</span>
+						<span className="choice">
+							{NAV_COLS.map((n) => (
+								<button key={n} type="button" className={appearance.navCols === n ? "on" : ""} onClick={() => void saveAppearance({ navCols: n })}>
+									{n}
+								</button>
+							))}
+						</span>
+					</div>
+				</div>
+			</section>
+			<section className="ap-sec d-sec">
+				<h3>
+					<Icon name="blocks" size="s" />
+					卡片库
+					<span className="h3-note">点击添加到卡片页或移除</span>
+				</h3>
+				<div className="lib-list">
+					{LIBRARY.map(({ group, entries }) => [
+						<div key={group} className="sec-label">
+							{group}
+						</div>,
+						...entries.map((entry) => (
+							<LibraryItem
+								key={entry.card.kind}
+								entry={entry}
+								// Cards pinned from a conversation with specific ids/query/tabs/source are not library entries.
+								tiles={board.filter(
+									({ card: c }) =>
+										c.kind === entry.card.kind && !("ids" in c && c.ids) && !("query" in c && c.query) && !("tabIds" in c && c.tabIds) && !("source" in c && c.source),
+								)}
+							/>
+						)),
+					])}
+					{widgets.length > 0 && <div className="sec-label">小组件</div>}
+					{widgets.map((w) => (
+						<div key={w.id} className="lib-row">
+							<LibraryItem
+								entry={{ card: { kind: "widget", id: w.id }, ...WIDGET_LOOK[w.spec.type], title: w.title, note: widgetSubtitle(w.spec) }}
+								tiles={board.filter((i) => i.card.kind === "widget" && i.card.id === w.id)}
+							/>
+							<IconButton
+								icon={Trash2}
+								label="删除小组件"
+								onClick={() =>
+									void deleteWidget(w.id).then(() => toast(`已删除小组件「${w.title}」`))
+								}
+							/>
 						</div>
-					</div>
-				</section>
-				<section className="ap-sec d-sec">
-					<h3>
-						<Icon name="blocks" size="s" />
-						卡片库
-						<span className="h3-note">点击添加到卡片页或移除</span>
-					</h3>
-					<div className="lib-list">
-						{LIBRARY.map(({ group, entries }) => [
-							<div key={group} className="sec-label">
-								{group}
-							</div>,
-							...entries.map((entry) => (
-								<LibraryItem
-									key={entry.card.kind}
-									entry={entry}
-									// Cards pinned from a conversation with specific ids/query/tabs/source are not library entries.
-									tiles={board.filter(
-										({ card: c }) =>
-											c.kind === entry.card.kind && !("ids" in c && c.ids) && !("query" in c && c.query) && !("tabIds" in c && c.tabIds) && !("source" in c && c.source),
-									)}
-								/>
-							)),
-						])}
-						{widgets.length > 0 && <div className="sec-label">小组件</div>}
-						{widgets.map((w) => (
-							<div key={w.id} className="lib-row">
-								<LibraryItem
-									entry={{ card: { kind: "widget", id: w.id }, ...WIDGET_LOOK[w.spec.type], title: w.title, note: widgetSubtitle(w.spec) }}
-									tiles={board.filter((i) => i.card.kind === "widget" && i.card.id === w.id)}
-								/>
-								<IconButton
-									icon={Trash2}
-									label="删除小组件"
-									onClick={() =>
-										void deleteWidget(w.id).then(() => toast(`已删除小组件「${w.title}」`))
-									}
-								/>
-							</div>
-						))}
-					</div>
-				</section>
-				<section className="ap-sec d-sec">
-					<h3>
+					))}
+				</div>
+			</section>
+			<section className="ap-sec d-sec">
+				<h3>
+					<Icon name="sparkles" size="s" />
+					生成小组件
+				</h3>
+				<label className="lib-gen">
+					<span className="lib-tile">
 						<Icon name="sparkles" size="s" />
-						生成小组件
-					</h3>
-					<label className="lib-gen">
-						<span className="lib-tile">
-							<Icon name="sparkles" size="s" />
-						</span>
-						<input
-							value={request}
-							placeholder="一句话生成：每日一句英语 / BTC 价格 / 春节倒计时…"
-							disabled={action.busy}
-							onChange={(e) => setRequest(e.target.value)}
-							onKeyDown={(e) => {
-								if (e.key === "Enter" && !e.nativeEvent.isComposing) generate();
-							}}
-						/>
-						{request.trim() && (
-							<button type="button" className="btn primary sm" onClick={generate}>
-								生成
-							</button>
-						)}
-					</label>
-					<Status action={action} label="正在生成小组件…" />
-				</section>
-				<section className="ap-sec d-sec">
-					<h3>
+					</span>
+					<input
+						value={request}
+						placeholder="一句话生成：每日一句英语 / BTC 价格 / 春节倒计时…"
+						disabled={action.busy}
+						onChange={(e) => setRequest(e.target.value)}
+					onKeyDown={(e) => {
+					if (e.key === "Enter" && !e.nativeEvent.isComposing) generate();
+				}}
+				/>
+					{request.trim() && (
+						<button type="button" className="btn primary sm" onClick={generate}>
+							生成
+						</button>
+				)}
+				</label>
+				<Status action={action} label="正在生成小组件…" />
+			</section>
+			<section className="ap-sec d-sec">
+				<h3>
+					<Icon name="sliders" size="s" />
+					外观
+				</h3>
+				<button type="button" className="lib-item" onClick={() => go("appearance")}>
+					<span className="lib-tile">
 						<Icon name="sliders" size="s" />
-						外观
-					</h3>
-					<button type="button" className="lib-item" onClick={() => go("appearance")}>
-						<span className="lib-tile">
-							<Icon name="sliders" size="s" />
-						</span>
-						<div className="grow">
+					</span>
+					<div className="grow">
 							<div className="lib-title">主题、壁纸、宽度、图标、卡片、图表</div>
 							<span className="meta">在「外观」中调整</span>
 						</div>

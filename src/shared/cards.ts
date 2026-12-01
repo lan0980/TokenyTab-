@@ -25,6 +25,7 @@ export type CardSpec =
 	| { kind: "focus" }
 	| { kind: "weather" }
 	| { kind: "widget"; id: string }
+	| { kind: "workbench" }
 	| { kind: "tabs"; tabIds?: number[]; title?: string }
 	| { kind: "workspaces"; ids?: string[] }
 	| { kind: "notes"; ids?: string[]; query?: string; title?: string }
@@ -94,7 +95,8 @@ export const SHOW_CARD_DOC = `card 是以下之一（JSON）：
 - {"kind":"workspaces"}  {"kind":"tabs"}  {"kind":"notes","query":"可选"}
 - {"kind":"hot","source":"bilibili|zhihu|baidu|douyin|hn"} 热榜  {"kind":"daily-image"} 必应每日一图  {"kind":"games"} Epic 喜加一  {"kind":"poem"} 今日诗词
 - {"kind":"moyu"} 摸鱼日历（下班/周末/假期/发薪倒计时）  {"kind":"calendar"} 日历（农历、节假日与调休）  {"kind":"memo"} 便签  {"kind":"sites"} 用户收藏的一组网站链接
-- {"kind":"countdown-days"} 倒数日  {"kind":"world-clock"} 世界时钟  {"kind":"habits"} 习惯打卡  {"kind":"mail"} 邮件只读卡片`;
+- {"kind":"countdown-days"} 倒数日  {"kind":"world-clock"} 世界时钟  {"kind":"habits"} 习惯打卡  {"kind":"mail"} 邮件只读卡片
+- {"kind":"workbench"} 个人工作台（本地技能面板，嵌入 127.0.0.1:8790）`;
 
 const SHOW_CARD_KINDS: Record<string, true> = {
 	table: true,
@@ -129,6 +131,7 @@ const SHOW_CARD_KINDS: Record<string, true> = {
 	"world-clock": true,
 	habits: true,
 	mail: true,
+	workbench: true,
 };
 
 /** Validate a model-supplied card; throws a message the model can act on. */
@@ -215,6 +218,7 @@ export const CARD_TITLES: Partial<Record<CardKind, string>> = {
 	"world-clock": "世界时钟",
 	habits: "习惯打卡",
 	mail: "邮件",
+	workbench: "个人工作台",
 };
 
 /** One-line description used for the model's context and for quoting a card into the composer. */
@@ -298,6 +302,7 @@ export function defaultSpan(card: CardSpec): { cw: number; ch: number } {
 		case "habits":
 		case "sites":
 		case "mail":
+		case "workbench":
 			return { cw: 2, ch: 1 };
 		default:
 			return { cw: 1, ch: 1 };
@@ -323,7 +328,7 @@ const DEFAULT_BOARD: { card: CardSpec; pinned: boolean }[] = [
 /** Defaults added after the first release: boards seeded earlier receive them once, appended at the end. */
 const ADDED_DEFAULTS_V2: CardKind[] = ["hot", "calendar", "moyu", "memo", "daily-image"];
 
-/** One seed per context; seedOnce's transaction guards against other extension pages seeding concurrently. */
+/** One seed per context; seedOnce's transaction guards against other pages seeding concurrently. */
 let seeding: Promise<void> | undefined;
 
 /** Board items in order; each default set is seeded once so users can freely remove everything. */
@@ -385,7 +390,7 @@ export async function deleteWidget(id: string): Promise<void> {
 	await remove("widgets", id);
 }
 
-/** 重置布局: default spans, order, pinned flags and 常用卡片 positions; cards the user added keep their relative order after the defaults. */
+/** 重置布局: default spans, order, pinned flag and 常用卡片 positions; cards the user added keep their relative order after the defaults. */
 export async function resetBoardLayout(): Promise<void> {
 	const items = (await listBoard()).map((item) => {
 		const slot = DEFAULT_BOARD.findIndex((d) => d.card.kind === item.card.kind);
