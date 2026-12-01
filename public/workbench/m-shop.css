@@ -1,36 +1,74 @@
-/* 购物清单模块样式 */
-.shop-view { max-width: 640px; }
+/* 生活 · 购物清单 */
+.sp-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.sp-lists { display: flex; flex-direction: column; gap: 4px; }
+.sp-list { display: flex; align-items: center; gap: 8px; padding: 8px 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13.5px; color: var(--text-2); border: 1px solid transparent; }
+.sp-list:hover { background: var(--input-bg); }
+.sp-list.on { background: var(--accent-soft); color: var(--text); border-color: color-mix(in srgb, var(--accent) 30%, transparent); font-weight: 600; }
+.sp-li-ico { font-size: 16px; width: 22px; text-align: center; }
+.sp-acts { display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.sp-list:hover .sp-acts, .sp-item:hover .sp-acts, .sp-acts:focus-within { opacity: 1; }
 
-.shop-add {
-  display: flex; gap: 10px;
-  margin-bottom: 18px;
-}
+.sp-sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.sp-sum-grid > div { display: flex; flex-direction: column; gap: 2px; }
+.sp-sum-grid .stat-big { font-size: 28px; }
+.sp-sum-grid > div > span { font-size: 12px; color: var(--muted); }
+.sp-sum-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); padding: 6px 0; border-top: 1px dashed var(--line); }
+.sp-sum-row b { color: var(--text); font-weight: 600; }
+.sp-co-btn { width: 100%; justify-content: center; margin-top: 10px; }
 
-.shop-add .input { flex: 1; }
+.sp-main { display: flex; flex-direction: column; min-width: 0; }
+.sp-main .card-h .btn .svgi, .sp-co-btn .svgi { width: 15px; height: 15px; }
+.sp-add { display: flex; gap: 8px; margin-bottom: 8px; }
+.sp-add .input:first-child { flex: 1; min-width: 0; }
+.sp-add .sp-add-price { width: 84px; }
+.sp-add .sp-add-sec { width: 116px; }
+.sp-body { max-height: calc(100vh - 250px); min-height: 240px; padding-right: 4px; }
+.sp-sec { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); padding: 12px 4px 4px; }
+.sp-sec i { font-style: normal; font-weight: 600; padding: 0 6px; border-radius: var(--pill); background: var(--input-bg); font-size: 11px; }
+.sp-sec em { margin-left: auto; font-style: normal; color: var(--text-2); }
+.sp-sec-done { margin-top: 6px; border-top: 1px dashed var(--line); }
+.sp-item { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: var(--radius-sm); }
+.sp-item:hover { background: var(--input-bg); }
+.sp-ck { width: 22px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 2px solid var(--card-border); background: transparent; color: transparent; cursor: pointer; transition: all .15s; }
+.sp-ck .svgi { width: 13px; height: 13px; stroke-width: 3; }
+.sp-ck:hover { border-color: var(--accent); color: var(--accent); }
+.sp-ck.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sp-name { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sp-name b { font-weight: 500; color: var(--text); }
+.sp-name em { font-style: normal; font-size: 12px; color: var(--muted); font-family: var(--font-num); white-space: nowrap; }
+.sp-price { font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.sp-item.done .sp-name b { text-decoration: line-through; color: var(--muted); }
+.sp-item.done .sp-price { color: var(--muted); }
 
-.shop-list { display: flex; flex-direction: column; gap: 8px; }
+.sp-freq .card-body { max-height: calc(100vh - 200px); }
+.sp-fq { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 13px; border-bottom: 1px dashed var(--line); }
+.sp-fq .muted { font-size: 11.5px; }
+.sp-fq-rank { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--input-bg); color: var(--muted); font-family: var(--font-num); }
+.sp-fq-rank.top { background: var(--accent-soft); color: var(--accent); }
+.sp-fq-in { width: 26px; height: 26px; display: grid; place-items: center; color: var(--ok); }
+.sp-fq-in .svgi { width: 15px; height: 15px; }
 
-.shop-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--input-bg);
-  border: 1px solid var(--line);
-}
+/* 一键记账弹窗 */
+.sp-co-table { max-height: 34vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sp-co-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sp-co-table th { position: sticky; top: 0; z-index: 1; background: linear-gradient(var(--card), var(--card)), var(--bg-solid, #fff); text-align: left; color: var(--muted); font-weight: 600; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.sp-co-table td { padding: 6px 10px; border-bottom: 1px dashed var(--line); color: var(--text); }
+.sp-co-table tfoot td { font-weight: 700; border-bottom: 0; background: var(--input-bg); }
+.sp-co-table .r { text-align: right; white-space: nowrap; }
+.sp-co-tip { font-size: 12px; margin: 10px 0 12px; }
 
-.shop-item input[type="checkbox"] {
-  width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer;
-}
+/* 首页卡片 */
+.sp-home { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.sp-hi { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.sp-hi:hover { background: var(--input-bg); }
+.sp-hi .sp-ck { width: 18px; height: 18px; }
+.sp-hi .sp-ck .svgi { width: 11px; height: 11px; }
+.sp-hi:hover .sp-ck { border-color: var(--accent); color: var(--accent); }
+.sp-hi.on .sp-ck { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sp-hi.on .grow { text-decoration: line-through; color: var(--muted); }
+.sp-hi em { font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.sp-home-more { font-size: 12px; padding: 4px 6px; }
 
-.shop-name { flex: 1; font-size: 14px; }
-.shop-name.done { text-decoration: line-through; color: var(--muted); }
-
-.shop-qty {
-  font-family: var(--font-num);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-@media (max-width: 640px) {
-  .shop-add { flex-direction: column; }
+@media (max-width: 1180px) {
+  .mod-grid > .c3.sp-side, .mod-grid > .c6.sp-main, .mod-grid > .c3.sp-freq { grid-column: 1 / -1; }
 }
