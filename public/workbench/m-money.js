@@ -4,7 +4,7 @@
   const { $, $$, esc, icon } = PW;
   const S = { month: "", kind: "" };   // 当前查看的月份（空 = 本月）、明细筛选
   let D = null;
-  let CATS = null;                      // {expense: [...], incumpy: [...]}
+  let CATS = null;                      // {expense: [...], income: [...]}
   const ACCOUNTS = ["微信", "支付宝", "银行卡", "现金"];
   const KIND = { expense: "支出", income: "收入" };
   const money = (v) => PW.money(v);
@@ -355,7 +355,7 @@
       K.title(kind === "day" ? "💰 今日记账" : d.past ? "💰 上周记账" : "💰 本周记账", y);
       if (kind === "day") {
         K.bigNum(money(d.total), x0, y + 166, 68, "left");
-        K.font(500, 24); ctx.fillStyle = t.muted; ctx.fillText(`今日支出 · ${d.count} 笔`, x0, y + 212);
+        K.font(500, 24); ctx.fillStyle = t.muted; ctx.fillText(`${d.count} 笔`, x0, y + 212);
         const rx = PAD + inner * 0.5;
         d.top.forEach((c, i) => {
           const ry = y + 112 + i * 46;
