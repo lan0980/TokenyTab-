@@ -1,86 +1,102 @@
-/* ============================================================
- * 无依赖 SVG 图表工具（环形 / 柱状 / 折线）
- * 导出：PW.palette、PW.money、PW.donut、PW.bars、PW.line
- * ============================================================ */
+/* 通用 SVG 图表（无依赖）：环形图、柱状图、折线图、色板。颜色用 style 写 CSS 变量，随主题变化。 */
 (function () {
   "use strict";
+  const { esc } = PW;
+  const PALETTE = ["var(--accent)", "var(--accent-2)", "#f5a524", "#22b07d", "#e86ea0", "#8e6cf0", "#3ba7f5", "#e0665a", "#94a3b8", "#c3a88b", "#14b8a6", "#a3a3a3"];
+  PW.palette = (i) => PALETTE[i % PALETTE.length];
+  const fmt = (v) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("zh-CN") : String(Math.round(v * 10) / 10));
 
-  /* ---------- 调色板 ---------- */
-  const PALETTE = [
-    "#6c8cff", "#b46cf5", "#3ddc97", "#ffb84d",
-    "#ff6b81", "#38bdf8", "#f78fb3", "#a3e635",
-    "#fbbf24", "#f87171", "#2dd4bf", "#c084fc",
-  ];
-  const palette = (i) => PALETTE[i % PALETTE.length];
-
-  /* ---------- 金额格式化（¥ 千分位） ---------- */
-  const money = (n) => "¥" + Number(n || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  /* ---------- 环形图 ---------- */
-  function donut(data, opts) {
-    opts = opts || {};
-    const total = data.reduce((s, d) => s + d.value, 0) || 1;
-    const r = opts.r || 52, cx = opts.cx || 60, cy = opts.cy || 60;
+  /* 环形图：items [{label, value, color?}]，center 为中间的 HTML */
+  PW.donut = ({ items, size = 168, thickness = 22, center = "", gap = 1.2 }) => {
+    const total = items.reduce((s, x) => s + Math.max(0, x.value), 0);
+    const r = size / 2 - thickness / 2 - 2;
     const C = 2 * Math.PI * r;
     let acc = 0;
-    const segs = data.map((d, i) => {
-      const frac = d.value / total;
-      const dash = frac * C;
-      const seg = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + palette(i) +
-        '" stroke-width="' + (opts.sw || 10) + '" stroke-dasharray="' + dash + ' ' + (C - dash) +
-        '" stroke-dashoffset="' + (-acc * C) + '" stroke-linecap="butt"/>';
-      acc += frac;
+    const arcs = total ? items.map((x, i) => {
+      const len = (Math.max(0, x.value) / total) * C;
+      const seg = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" style="stroke:${x.color || PW.palette(i)}"
+        stroke-width="${thickness}" stroke-dasharray="${Math.max(0, len - gap).toFixed(2)} ${(C - Math.max(0, len - gap)).toFixed(2)}"
+        stroke-dashoffset="${(-acc).toFixed(2)}"><title>${esc(x.label)} ${fmt(x.value)}（${Math.round((x.value / total) * 100)}%）</title></circle>`;
+      acc += len;
       return seg;
-    }).join("");
-    const center = opts.center !== false
-      ? '<text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">' + (opts.centerText || "") + '</text>'
-      : "";
-    return '<svg viewBox="0 0 ' + (cx * 2) + ' ' + (cy * 2) + '" class="chart">' + segs + center + '</svg>';
-  }
+    }).join("") : "";
+    return `<div class="donut" style="width:${size}px;height:${size}px">
+      <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="transform:rotate(-90deg)">
+        <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" style="stroke:var(--ring-track)" stroke-width="${thickness}"/>${arcs}</svg>
+      <div class="donut-c">${center}</div></div>`;
+  };
 
-  /* ---------- 柱状图 ---------- */
-  function bars(data, opts) {
-    opts = opts || {};
-    const w = opts.w || 320, h = opts.h || 140, pad = opts.pad || 22;
-    const max = Math.max(...data.map((d) => d.value), 1);
-    const bw = (w - pad * 2) / data.length;
-    const items = data.map((d, i) => {
-      const bh = (d.value / max) * (h - pad * 2);
-      const x = pad + i * bw + bw * 0.18;
-      const y = h - pad - bh;
-      return '<rect x="' + x + '" y="' + y + '" width="' + (bw * 0.64) + '" height="' + bh + '" rx="3" fill="' + palette(i) + '"/>' +
-        '<text x="' + (x + bw * 0.32) + '" y="' + (y - 5) + '" text-anchor="middle" font-size="10" fill="currentColor">' + d.label + '</text>';
-    }).join("");
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="chart">' +
-      '<line x1="' + pad + '" y1="' + (h - pad) + '" x2="' + (w - pad) + '" y2="' + (h - pad) + '" stroke="var(--line)"/>' +
-      items + '</svg>';
-  }
+  /* 图例：items 同上；total 可传入以显示百分比 */
+  PW.legend = (items, { total, unit = "" } = {}) => `<div class="chart-legend">${items.map((x, i) =>
+    `<div class="lg-row"><i style="background:${x.color || PW.palette(i)}"></i><span class="grow ellipsis">${esc(x.label)}</span>
+      <b class="num">${unit}${fmt(x.value)}</b>${total ? `<em>${Math.round((x.value / total) * 100)}%</em>` : ""}</div>`).join("")}</div>`;
 
-  /* ---------- 折线图 ---------- */
-  function line(data, opts) {
-    opts = opts || {};
-    const w = opts.w || 320, h = opts.h || 140, pad = opts.pad || 24;
-    const max = Math.max(...data.map((d) => d.value), 1);
-    const min = Math.min(...data.map((d) => d.value), 0);
-    const span = max - min || 1;
-    const pts = data.map((d, i) => {
-      const x = pad + (i / Math.max(data.length - 1, 1)) * (w - pad * 2);
-      const y = h - pad - ((d.value - min) / span) * (h - pad * 2);
-      return [x, y];
+  /* 柱状图：items [{label, value, color?, title?}]；target 画一条虚线；valueLabels 是否在柱顶写数值 */
+  PW.bars = ({ items, height = 170, unit = "", target = null, valueLabels = true, labelEvery = 1 }) => {
+    const W = 640, top = 22, bottom = 26;
+    const max = Math.max(1, target || 0, ...items.map((x) => x.value)) * 1.08;
+    const step = W / Math.max(1, items.length);
+    const bw = Math.min(46, step * 0.62);
+    const ih = height - top - bottom;
+    let s = "";
+    [0.5, 1].forEach((p) => { const y = top + ih * (1 - p); s += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--line)" stroke-dasharray="3 4"/>`; });
+    items.forEach((x, i) => {
+      const h = (ih * Math.max(0, x.value)) / max;
+      const bx = i * step + (step - bw) / 2;
+      const by = top + ih - h;
+      s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, x.value ? 2 : 0).toFixed(1)}" rx="${Math.min(6, bw / 3)}"
+        style="fill:${x.color || "var(--accent)"}"><title>${esc(x.title || x.label)} ${unit}${fmt(x.value)}</title></rect>`;
+      if (valueLabels && x.value) s += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" class="ch-val">${fmt(x.value)}</text>`;
+      if (i % labelEvery === 0) s += `<text x="${(bx + bw / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" class="ch-lab">${esc(x.label)}</text>`;
     });
-    const path = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-    const area = path + " L" + pts[pts.length - 1][0].toFixed(1) + " " + (h - pad) + " L" + pts[0][0].toFixed(1) + " " + (h - pad) + " Z";
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="chart">' +
-      '<path d="' + area + '" fill="' + palette(0) + '" opacity=".12"/>' +
-      '<path d="' + path + '" fill="none" stroke="' + palette(0) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-      pts.map((p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="' + palette(0) + '"/>').join("") +
-      '</svg>';
-  }
+    if (target) {
+      const ty = top + ih * (1 - target / max);
+      s += `<line x1="0" x2="${W}" y1="${ty}" y2="${ty}" style="stroke:var(--warn)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    }
+    return `<svg class="chart chart-bars" viewBox="0 0 ${W} ${height}" width="100%" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+  };
 
-  window.PW = window.PW || {};
-  window.PW.palette = palette;
-  window.PW.money = money;
-  window.PW.donut = donut;
-  window.PW.bars = bars;
-  window.PW.line = line;
+  /* 折线图：labels [...], series [{name, values:[number|null], color?}], target {value, label} */
+  PW.line = ({ labels, series, height = 190, target = null, unit = "", pad = 0.08 }) => {
+    const W = 640, top = 18, bottom = 26, left = 40, right = 12;
+    const vals = series.flatMap((s) => s.values.filter((v) => v != null)).concat(target ? [target.value] : []);
+    if (!vals.length) return `<div class="empty">还没有数据</div>`;
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const span = hi - lo || 1;
+    lo -= span * pad; hi += span * pad;
+    const ih = height - top - bottom, iw = W - left - right;
+    const X = (i) => left + (labels.length > 1 ? (iw * i) / (labels.length - 1) : iw / 2);
+    const Y = (v) => top + ih * (1 - (v - lo) / (hi - lo));
+    let s = "";
+    [lo + (hi - lo) * 0.25, lo + (hi - lo) * 0.75].forEach((v) => {
+      s += `<line x1="${left}" x2="${W - right}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+        <text x="${left - 6}" y="${Y(v) + 4}" text-anchor="end" class="ch-lab">${fmt(v)}</text>`;
+    });
+    if (target) {
+      s += `<line x1="${left}" x2="${W - right}" y1="${Y(target.value)}" y2="${Y(target.value)}" style="stroke:var(--warn)" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="${W - right}" y="${Y(target.value) - 6}" text-anchor="end" class="ch-val" style="fill:var(--warn)">${esc(target.label || "目标")} ${fmt(target.value)}${unit}</text>`;
+    }
+    series.forEach((se, k) => {
+      const color = se.color || PW.palette(k);
+      const pts = se.values.map((v, i) => (v == null ? null : [X(i), Y(v)])).filter(Boolean);
+      if (!pts.length) return;
+      const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+      s += `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)} ${top + ih} L${pts[0][0].toFixed(1)} ${top + ih}Z" style="fill:${color};opacity:.12"/>
+        <path d="${d}" fill="none" style="stroke:${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+      pts.forEach((p, i) => { if (i === pts.length - 1 || pts.length < 16) s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 3}" style="fill:${color}"/>`; });
+      const last = pts[pts.length - 1];
+      const lv = se.values.filter((v) => v != null).slice(-1)[0];
+      s += `<text x="${last[0] - 8}" y="${last[1] - 10}" text-anchor="end" class="ch-val">${fmt(lv)}${unit}</text>`;
+    });
+    const every = Math.max(1, Math.ceil(labels.length / 8));
+    labels.forEach((l, i) => { if (i % every === 0 || i === labels.length - 1) s += `<text x="${X(i)}" y="${height - 8}" text-anchor="middle" class="ch-lab">${esc(l)}</text>`; });
+    return `<svg class="chart chart-line" viewBox="0 0 ${W} ${height}" width="100%" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+  };
+
+  /* 金额格式：¥1,234.5 */
+  PW.money = (v, { sign = false } = {}) => {
+    const n = Math.round((+v || 0) * 100) / 100;
+    const s = Math.abs(n).toLocaleString("zh-CN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    return (n < 0 ? "-" : sign && n > 0 ? "+" : "") + "¥" + s;
+  };
 })();
