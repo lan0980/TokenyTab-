@@ -1,0 +1,28 @@
+/* 媒体模块样式 */
+.med-view { max-width: 640px; }
+
+.med-add {
+  display: flex; gap: 10px;
+  margin-bottom: 18px;
+}
+
+.med-add .input { flex: 1; }
+
+.med-list { display: flex; flex-direction: column; gap: 8px; }
+
+.med-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+}
+
+.med-ico { color: var(--accent); }
+
+.med-main b { display: block; font-size: 14px; }
+.med-main span { font-size: 11px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .med-add { flex-direction: column; }
+}

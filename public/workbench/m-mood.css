@@ -1,0 +1,46 @@
+/* 情绪模块样式 */
+.mood-view { display: flex; flex-direction: column; gap: 18px; max-width: 640px; }
+
+.mood-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(var(--card-blur));
+  padding: 18px;
+}
+
+.mood-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.mood-head h3 { font-size: 15px; font-weight: 700; }
+
+.mood-score { font-family: var(--font-num); color: var(--accent); font-weight: 700; }
+
+.mood-scale { display: flex; gap: 10px; margin-bottom: 14px; }
+
+.mood-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-2);
+  font-size: 16px;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.mood-btn.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  transform: scale(1.08);
+}
+
+.mood-btn:hover { border-color: var(--accent); }
+
+#mood-note { margin-bottom: 12px; }
+
+.mood-chart { width: 100%; }
+
+@media (max-width: 640px) {
+  .mood-scale { flex-wrap: wrap; }
+}

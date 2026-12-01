@@ -1,0 +1,36 @@
+/* 书签模块样式 */
+.bm-view { max-width: 860px; }
+
+.bm-add {
+  display: flex; gap: 10px;
+  margin-bottom: 18px;
+}
+
+.bm-add .input { flex: 1; }
+
+.bm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.bm-item {
+  display: block;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color .15s, transform .1s;
+}
+
+.bm-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+.bm-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.bm-url { font-size: 11px; color: var(--muted); word-break: break-all; }
+
+@media (max-width: 640px) {
+  .bm-add { flex-direction: column; }
+  .bm-grid { grid-template-columns: 1fr; }
+}
