@@ -328,7 +328,7 @@ const DEFAULT_BOARD: { card: CardSpec; pinned: boolean }[] = [
 /** Defaults added after the first release: boards seeded earlier receive them once, appended at the end. */
 const ADDED_DEFAULTS_V2: CardKind[] = ["hot", "calendar", "moyu", "memo", "daily-image"];
 
-/** One seed per context; seedOnce's transaction guards against other pages seeding concurrently. */
+/** One seed per context; seedOnce's transaction guards against other extension pages seeding concurrently. */
 let seeding: Promise<void> | undefined;
 
 /** Board items in order; each default set is seeded once so users can freely remove everything. */
@@ -390,7 +390,7 @@ export async function deleteWidget(id: string): Promise<void> {
 	await remove("widgets", id);
 }
 
-/** 重置布局: default spans, order, pinned flag and 常用卡片 positions; cards the user added keep their relative order after the defaults. */
+/** 重置布局: default spans, order, pinned flags and 常用卡片 positions; cards the user added keep their relative order after the defaults. */
 export async function resetBoardLayout(): Promise<void> {
 	const items = (await listBoard()).map((item) => {
 		const slot = DEFAULT_BOARD.findIndex((d) => d.card.kind === item.card.kind);

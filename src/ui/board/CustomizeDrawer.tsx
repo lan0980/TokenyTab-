@@ -176,7 +176,7 @@ export function CustomizeDrawer() {
 								// Cards pinned from a conversation with specific ids/query/tabs/source are not library entries.
 								tiles={board.filter(
 									({ card: c }) =>
-										c.kind === entry.card.kind && !("ids" in c && c.ids) && !("query" in c && c.query) && !("tabIds" in c && c.tabIds) && !("source" in c && c.source),
+											c.kind === entry.card.kind && !("ids" in c && c.ids) && !("query" in c && c.query) && !("tabIds" in c && c.tabIds) && !("source" in c && c.source),
 								)}
 							/>
 						)),
@@ -213,15 +213,15 @@ export function CustomizeDrawer() {
 						placeholder="一句话生成：每日一句英语 / BTC 价格 / 春节倒计时…"
 						disabled={action.busy}
 						onChange={(e) => setRequest(e.target.value)}
-					onKeyDown={(e) => {
-					if (e.key === "Enter" && !e.nativeEvent.isComposing) generate();
-				}}
-				/>
+						onKeyDown={(e) => {
+						if (e.key === "Enter" && !e.nativeEvent.isComposing) generate();
+					}}
+					/>
 					{request.trim() && (
 						<button type="button" className="btn primary sm" onClick={generate}>
 							生成
 						</button>
-				)}
+					)}
 				</label>
 				<Status action={action} label="正在生成小组件…" />
 			</section>
@@ -235,10 +235,10 @@ export function CustomizeDrawer() {
 						<Icon name="sliders" size="s" />
 					</span>
 					<div className="grow">
-							<div className="lib-title">主题、壁纸、宽度、图标、卡片、图表</div>
-							<span className="meta">在「外观」中调整</span>
-						</div>
-						<Icon name="chevr" size="s" className="muted" />
+						<div className="lib-title">主题、壁纸、宽度、图标、卡片、图表</div>
+						<span className="meta">在「外观」中调整</span>
+					</div>
+					<Icon name="chevr" size="s" className="muted" />
 					</button>
 				</section>
 			</div>

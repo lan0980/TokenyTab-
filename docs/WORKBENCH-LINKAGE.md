@@ -20,7 +20,7 @@ flowchart LR
 
 | 位置 | 内容 |
 | --- | --- |
-| `src/shared/cards.ts` | `CardSpec` 新增 `{ kind: "workbench" }`；AI 亦可通过 show_card 生成；默认跨度 2×2 |
+| `src/shared/cards.ts` | `CardSpec` 新增 `{ kind: "workbench" }`；AI 亦可通过 show_card 生成；默认跨度 2×1 |
 | `src/ui/cards/workbench.tsx` | 组件：按序探测 8790–8801（服务端口被占会自动顺延），通了渲染 iframe，未通显示启动引导与「重新检测」 |
 | `src/ui/cards/CardView.tsx` | 按 `kind` 分发渲染 |
 | `src/ui/board/CustomizeDrawer.tsx` | 「定制首页 → 卡片库 → 工作」分组一键添加 |
