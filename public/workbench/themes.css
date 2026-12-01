@@ -1,0 +1,341 @@
+/* ============================================================
+ * TokenyTab · 主题变量表
+ * 通过 <html data-theme="xxx"> 切换，变量名与 styles.css 对应
+ * ============================================================ */
+
+/* 默认主题兜底（aurora） */
+:root,
+[data-theme="aurora"] {
+  --bg: #0b1020;
+  --bg-solid: #0d1526;
+  --bg-2: #111a30;
+  --card: rgba(255, 255, 255, .055);
+  --card-border: rgba(255, 255, 255, .11);
+  --card-shadow: 0 10px 34px rgba(0, 0, 0, .42);
+  --card-blur: 14px;
+  --card-bw: 1px;
+  --text: #e8ecf8;
+  --text-2: #aab4cf;
+  --muted: #7d88a8;
+  --accent: #6c8cff;
+  --accent-soft: rgba(108, 140, 255, .16);
+  --accent-ink: #0b1020;
+  --ok: #3ddc97;
+  --warn: #ffb84d;
+  --danger: #ff6b81;
+  --ring-track: rgba(255, 255, 255, .09);
+  --ring-a: #6c8cff;
+  --ring-b: #b46cf5;
+  --line: rgba(255, 255, 255, .085);
+  --input-bg: rgba(255, 255, 255, .05);
+  --glow: 0 0 26px rgba(108, 140, 255, .35);
+  --num-glow: 0 0 18px rgba(108, 140, 255, .28);
+  --clock-color: #e8ecf8;
+  --clock-spacing: .02em;
+  --w-clock: 650;
+  --font-head: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-ui: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-num: 'JetBrains Mono', 'SF Mono', monospace;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --pill: 999px;
+  --gap: 18px;
+}
+
+/* 墨韵 */
+[data-theme="ink"] {
+  --bg: #f4f0e6;
+  --bg-solid: #faf7ef;
+  --bg-2: #efe9d9;
+  --card: rgba(255, 253, 247, .72);
+  --card-border: rgba(60, 45, 30, .16);
+  --card-shadow: 0 8px 26px rgba(60, 45, 30, .12);
+  --card-blur: 6px;
+  --text: #2b2318;
+  --text-2: #5c4f3a;
+  --muted: #8a7a5f;
+  --accent: #b03a2e;
+  --accent-soft: rgba(176, 58, 46, .12);
+  --accent-ink: #faf7ef;
+  --ok: #3a7d44;
+  --warn: #c98a2b;
+  --danger: #a83232;
+  --ring-track: rgba(60, 45, 30, .12);
+  --ring-a: #b03a2e;
+  --ring-b: #6d4c2f;
+  --line: rgba(60, 45, 30, .14);
+  --input-bg: rgba(255, 253, 247, .6);
+  --glow: none;
+  --num-glow: none;
+  --clock-color: #2b2318;
+  --clock-spacing: .04em;
+  --w-clock: 500;
+  --font-head: 'STKaiti', 'KaiTi', 'PingFang SC', serif;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --gap: 16px;
+}
+
+/* 桃夭 */
+[data-theme="peach"] {
+  --bg: #fff3ec;
+  --bg-solid: #fffaf5;
+  --bg-2: #ffe8dc;
+  --card: rgba(255, 255, 255, .66);
+  --card-border: rgba(255, 120, 110, .22);
+  --card-shadow: 0 10px 30px rgba(255, 120, 110, .16);
+  --card-blur: 10px;
+  --text: #4a2c22;
+  --text-2: #7a5142;
+  --muted: #a37966;
+  --accent: #ff6b5e;
+  --accent-soft: rgba(255, 107, 94, .14);
+  --accent-ink: #fffaf5;
+  --ok: #3aa76d;
+  --warn: #e8a33d;
+  --danger: #e05a4e;
+  --ring-track: rgba(255, 120, 110, .16);
+  --ring-a: #ff6b5e;
+  --ring-b: #ff4f8b;
+  --line: rgba(255, 120, 110, .18);
+  --input-bg: rgba(255, 255, 255, .55);
+  --glow: 0 0 22px rgba(255, 107, 94, .28);
+  --num-glow: 0 0 16px rgba(255, 107, 94, .22);
+  --clock-color: #4a2c22;
+  --clock-spacing: .03em;
+  --w-clock: 600;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --gap: 18px;
+}
+
+/* 薄荷 */
+[data-theme="mint"] {
+  --bg: #eef7f0;
+  --bg-solid: #f7fcf8;
+  --bg-2: #e2f2e6;
+  --card: rgba(255, 255, 255, .7);
+  --card-border: rgba(40, 120, 80, .18);
+  --card-shadow: 0 8px 26px rgba(40, 120, 80, .1);
+  --card-blur: 8px;
+  --text: #1f3a2c;
+  --text-2: #3d5c4a;
+  --muted: #6f8a78;
+  --accent: #2f9e6e;
+  --accent-soft: rgba(47, 158, 110, .14);
+  --accent-ink: #f7fcf8;
+  --ok: #2f9e6e;
+  --warn: #d99a2b;
+  --danger: #d9534f;
+  --ring-track: rgba(40, 120, 80, .14);
+  --ring-a: #2f9e6e;
+  --ring-b: #57c98f;
+  --line: rgba(40, 120, 80, .14);
+  --input-bg: rgba(255, 255, 255, .55);
+  --glow: none;
+  --num-glow: none;
+  --clock-color: #1f3a2c;
+  --clock-spacing: .02em;
+  --w-clock: 600;
+  --radius: 16px;
+  --radius-sm: 11px;
+  --gap: 16px;
+}
+
+/* 霓虹 */
+[data-theme="neon"] {
+  --bg: #07080f;
+  --bg-solid: #0b0d16;
+  --bg-2: #0e1120;
+  --card: rgba(255, 255, 255, .04);
+  --card-border: rgba(0, 255, 200, .28);
+  --card-shadow: 0 0 34px rgba(0, 255, 200, .18);
+  --card-blur: 12px;
+  --text: #d8f6ee;
+  --text-2: #8fdcc9;
+  --muted: #5f8f83;
+  --accent: #00ffc8;
+  --accent-soft: rgba(0, 255, 200, .14);
+  --accent-ink: #07080f;
+  --ok: #00e676;
+  --warn: #ffd166;
+  --danger: #ff4d6d;
+  --ring-track: rgba(0, 255, 200, .12);
+  --ring-a: #00ffc8;
+  --ring-b: #7c4dff;
+  --line: rgba(0, 255, 200, .18);
+  --input-bg: rgba(255, 255, 255, .04);
+  --glow: 0 0 24px rgba(0, 255, 200, .4);
+  --num-glow: 0 0 20px rgba(0, 255, 200, .35);
+  --clock-color: #d8f6ee;
+  --clock-spacing: .02em;
+  --w-clock: 700;
+  --radius: 16px;
+  --radius-sm: 11px;
+  --gap: 16px;
+}
+
+/* 樱花 */
+[data-theme="sakura"] {
+  --bg: #fdf2f6;
+  --bg-solid: #fff8fa;
+  --bg-2: #fbe7ee;
+  --card: rgba(255, 255, 255, .66);
+  --card-border: rgba(220, 100, 140, .2);
+  --card-shadow: 0 10px 30px rgba(220, 100, 140, .12);
+  --card-blur: 10px;
+  --text: #4a2438;
+  --text-2: #7a4a5e;
+  --muted: #a87a8c;
+  --accent: #e0558a;
+  --accent-soft: rgba(224, 85, 138, .13);
+  --accent-ink: #fff8fa;
+  --ok: #3aa76d;
+  --warn: #d99a2b;
+  --danger: #d9534f;
+  --ring-track: rgba(220, 100, 140, .16);
+  --ring-a: #e0558a;
+  --ring-b: #f78fb3;
+  --line: rgba(220, 100, 140, .16);
+  --input-bg: rgba(255, 255, 255, .55);
+  --glow: 0 0 20px rgba(224, 85, 138, .22);
+  --num-glow: 0 0 14px rgba(224, 85, 138, .18);
+  --clock-color: #4a2438;
+  --clock-spacing: .03em;
+  --w-clock: 600;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --gap: 18px;
+}
+
+/* 沙丘 */
+[data-theme="sand"] {
+  --bg: #f2e8d5;
+  --bg-solid: #faf4e8;
+  --bg-2: #e8dcc4;
+  --card: rgba(255, 252, 244, .7);
+  --card-border: rgba(140, 100, 60, .2);
+  --card-shadow: 0 8px 26px rgba(140, 100, 60, .12);
+  --card-blur: 8px;
+  --text: #3d2e1c;
+  --text-2: #6b543a;
+  --muted: #96805f;
+  --accent: #c0762f;
+  --accent-soft: rgba(192, 118, 47, .14);
+  --accent-ink: #faf4e8;
+  --ok: #6a8f3a;
+  --warn: #d99a2b;
+  --danger: #b04a3a;
+  --ring-track: rgba(140, 100, 60, .14);
+  --ring-a: #c0762f;
+  --ring-b: #8a5a2b;
+  --line: rgba(140, 100, 60, .14);
+  --input-bg: rgba(255, 252, 244, .55);
+  --glow: none;
+  --num-glow: none;
+  --clock-color: #3d2e1c;
+ --clock-spacing: .04em;
+  --w-clock: 550;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --gap: 16px;
+}
+
+/* 深海 */
+[data-theme="ocean"] {
+  --bg: #06121f;
+  --bg-solid: #0a1a2c;
+  --bg-2: #0d2236;
+  --card: rgba(255, 255, 255, .05);
+  --card-border: rgba(100, 200, 220, .22);
+  --card-shadow: 0 10px 34px rgba(0, 20, 40, .5);
+  --card-blur: 14px;
+  --text: #dceef5;
+  --text-2: #9fc3d4;
+  --muted: #6f93a8;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, .16);
+  --accent-ink: #06121f;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --ring-track: rgba(100, 200, 220, .14);
+  --ring-a: #38bdf8;
+  --ring-b: #2dd4bf;
+  --line: rgba(100, 200, 220, .16);
+  --input-bg: rgba(255, 255, 255, .05);
+  --glow: 0 0 24px rgba(56, 189, 248, .3);
+  --num-glow: 0 0 18px rgba(56, 189, 248, .24);
+  --clock-color: #dceef5;
+  --clock-spacing: .02em;
+  --w-clock: 650;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --gap: 18px;
+}
+
+/* 森林 */
+[data-theme="forest"] {
+  --bg: #0e1f17;
+  --bg-solid: #122819;
+  --bg-2: #163021;
+  --card: rgba(255, 255, 255, .05);
+  --card-border: rgba(120, 200, 140, .2);
+  --card-shadow: 0 10px 32px rgba(0, 30, 15, .5);
+  --card-blur: 12px;
+  --text: #dff0e2;
+  --text-2: #a3c4ab;
+  --muted: #6f8f78;
+  --accent: #4ade80;
+  --accent-soft: rgba(74, 222, 128, .14);
+  --accent-ink: #0e1f17;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --ring-track: rgba(120, 200, 140, .14);
+  --ring-a: #4ade80;
+  --ring-b: #a3e635;
+  --line: rgba(120, 200, 140, .16);
+  --input-bg: rgba(255, 255, 255, .05);
+  --glow: 0 0 22px rgba(74, 222, 128, .28);
+  --num-glow: 0 0 16px rgba(74, 222, 128, .22);
+  --clock-color: #dff0e2;
+  --clock-spacing: .02em;
+  --w-clock: 650;
+  --radius: 16px;
+  --radius-sm: 11px;
+  --gap: 16px;
+}
+
+/* 糖果 */
+[data-theme="candy"] {
+  --bg: #fef9f2;
+  --bg-solid: #fffdf9;
+  --bg-2: #fdf0e3;
+  --card: rgba(255, 255, 255, .7);
+  --card-border: rgba(255, 150, 90, .24);
+  --card-shadow: 0 10px 30px rgba(255, 150, 90, .14);
+  --card-blur: 10px;
+  --text: #4a3320;
+  --text-2: #7a5a3a;
+  --muted: #a3856a;
+  --accent: #ff8c42;
+  --accent-soft: rgba(255, 140, 66, .14);
+  --accent-ink: #fffdf9;
+  --ok: #3aa76d;
+  --warn: #d99a2b;
+  --danger: #e05a4e;
+  --ring-track: rgba(255, 150, 90, .16);
+  --ring-a: #ff8c42;
+  --ring-b: #ff5e8a;
+  --line: rgba(255, 150, 90, .16);
+  --input-bg: rgba(255, 255, 255, .55);
+  --glow: 0 0 20px rgba(255, 140, 66, .22);
+  --num-glow: 0 0 14px rgba(255, 140, 66, .18);
+  --clock-color: #4a3320;
+  --clock-spacing: .03em;
+  --w-clock: 600;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --gap: 18px;
+}
