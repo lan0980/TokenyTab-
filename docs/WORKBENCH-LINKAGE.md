@@ -9,7 +9,7 @@ TokenyTab 新标签页                     本机（127.0.0.1）
 ┌─────────────────────┐                ┌────────────────────────────┐
 │ WorkbenchCard       │  探测端口       │ 技能 personal-workbench     │
 │ src/ui/cards/       │ ──────────────▶│ scripts/server.py          │
-│   workbench.tsx     │  /api/health   │ HTTP 服务（静态页 + JSON API）│
+│   workbench.tsx     │  /api/rev      │ HTTP 服务（静态页 + JSON API）│
 │   workbench.css     │                │                            │
 └──────────┬──────────┘                │ scripts/cli.py  ← Tokeny 助手│
            │ iframe                    │ scripts/db.py  ← SQLite      │
@@ -27,7 +27,7 @@ TokenyTab 新标签页                     本机（127.0.0.1）
 
 ## 端口探测
 
-`server.py` 启动时从 `--port`（默认 8790）开始，向上探测 12 个端口（8790–8801），占用则自动递增。卡片侧 `detectUrl()` 同样依次探测 8790–8801 的 `/api/health`，命中即嵌入；全部未命中显示「本地服务未启动」提示与重试按钮。
+`server.py` 启动时从 `--port`（默认 8790）开始，向上探测 12 个端口（8790–8801），占用则自动递增。卡片侧 `detectWorkbench()` 同样依次探测 8790–8801，但探测的是 `/api/rev` 而不是 `/api/health`：Tokeny 自身的 LinkAI Gateway 常驻 8790/8799 且也应答 `/api/health`，只有工作台专用的 `/api/rev` 才能区分两者；命中即嵌入，全部未命中显示「本地服务未启动」提示与重试按钮。
 
 ## 联动机制
 
@@ -44,7 +44,7 @@ TokenyTab 新标签页                     本机（127.0.0.1）
 
 ### 对话读取：workbench_overview 工具
 
-TokenyTab 对话里的 AI 可调用 `workbench_overview` 工具：探测 8790–8801 的 `/api/health`，命中后读 `/api/rev` 与 `/api/today`，返回文本概况并渲染「个人工作台」统计卡片（番茄钟、收件箱、今日待办/日程/习惯数）；服务离线时提示用户先在 Tokeny 里说「打开工作台」。用户问「今天该干什么」「工作台里有什么」时触发。
+TokenyTab 对话里的 AI 可调用 `workbench_overview` 工具：探测 8790–8801 的 `/api/rev`，命中后读 `/api/rev` 与 `/api/today`，返回文本概况并渲染「个人工作台」统计卡片（番茄钟、收件箱、今日待办/日程/习惯数）；服务离线时提示用户先在 Tokeny 里说「打开工作台」。用户问「今天该干什么」「工作台里有什么」时触发。
 
 ### 开机自启（可选）
 
@@ -70,6 +70,7 @@ macOS：在「系统设置 → 通用 → 登录项」添加同样命令（`pyth
 | 现象 | 处理 |
 | --- | --- |
 | 卡片显示「本地服务未启动」 | 服务未启动或端口被占满（8790–8801 全占用才会失败）；点重试或重启服务 |
+| 卡片嵌进了别的页面 | 8790/8799 被 Tokeny 自身的 LinkAI Gateway 占用；卡片已改为探测 `/api/rev`，更新扩展后会正确落到工作台实际端口（自动顺延） |
 | 卡片空白/加载失败 | 检查 127.0.0.1 服务是否存活；页面无 CDN 依赖，离线可用 |
 | 助手写入后页面没变 | 正常现象：最多 30 秒或切回窗口时重绘；确认 `/api/rev` 返回的 rev 已变化 |
 | 换机器/同步数据 | 数据目录可指向网盘同步目录（`config data-dir <目录> [--move]`），备份在数据目录 `backups/` |
