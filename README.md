@@ -68,7 +68,7 @@ npm run bridge:mcp
 ## 功能
 
 | 模块 | 说明 |
-|---|---|
+| --- | --- |
 | AI 智能体 | pi `Agent` + 内置工具 + 每个启用的网站工具 + 12 个浏览器操作工具；新标签页和侧边栏共用对话，对话保存在本地 |
 | 网站工具 | 把网站变成 AI 能调用的工具，内置 56 个（搜索资讯、创作设计、文档效率、开发、游戏、学习研究、生活出行、购物）。五种执行方式：JSON 接口、抓取页面、后台标签页读取（用你的登录态）、打开网页应用由 AI 操作、内置实现（Photopea、Mermaid 图表、二维码、图片转换、Steam、Epic 免费游戏、arXiv、天气）。可以从当前页面创建自己的工具，在添加窗口里测试后保存 |
 | 浏览器操作 | 可访问性快照 + `[ref=eN]` 引用：打开、点击、输入、按键、滚动、选择、提取文字、截图、后退、关闭。AI 总在自己的标签页里操作，不覆盖你正在看的页面 |
@@ -128,7 +128,7 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 以下修改由社区版本在上游 TokenyTab 基础上加入：
 
 | 修改 | 内容 |
-|---|---|
+| --- | --- |
 | Microsoft Edge 适配 | Manifest V3、`edge://extensions` 本地加载、`edge120` 构建、Edge 侧边栏；不提交商店 |
 | 外观抽屉对齐 | 标签列固定为 72px 控制列，分段控件等分且可随抽屉宽度收缩 |
 | 本地 Bridge | `127.0.0.1:43117` HTTP 服务、配对码、Bearer Token、SQLite |
@@ -136,6 +136,7 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 | MCP | Bridge stdio 工具：状态、笔记、任务、邮件 |
 | 邮箱只读 | IMAP 同步、邮件摘要、净化正文、未读状态；授权码由 Windows Credential Manager 保存 |
 | 邮件卡片 | 新增邮件卡片，展示未读数量、发件人、主题和摘要 |
+| 个人工作台卡片 | 内置工作台页面 + 双模数据层（bridge.js），与 Tokeny 技能共享 SQLite，离线沙盒可用 |
 | 发布收尾 | CI、Manifest 校验、ZIP 根目录校验、SHA-256、贡献、安全、行为准则、变更日志 |
 | 仓库归属 | 仓库与隐私政策 Issue 链接统一指向本社区仓库；商店上架不在使用范围内 |
 | 社区声明 | 明确本项目与 Tokeny 官方无隶属、授权或背书关系 |
@@ -143,7 +144,7 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 ## 运行原理
 
 | 组件 | 运行依赖 |
-|---|---|
+| --- | --- |
 | Edge UI | Microsoft Edge Chromium、Manifest V3、React、Vite、pi-ai/pi-agent-core |
 | 新标签页和侧边栏 | Edge 扩展页面、IndexedDB、`chrome.storage.local` |
 | Service Worker | Edge MV3 Service Worker；负责右键菜单、定时器、通知、离屏任务调度 |
@@ -153,4 +154,3 @@ service worker 不能使用动态 `import()`，而 pi-ai 按需懒加载各家 S
 | 邮箱凭据 | Windows Credential Manager；浏览器和 SQLite 不保存授权码明文 |
 | 构建和发布 | npm、Vite、TypeScript、GitHub Actions、PowerShell |
 | 数据位置 | 浏览器内 IndexedDB/Storage、Bridge 本地 SQLite、Windows 系统凭据库 |
-
