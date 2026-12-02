@@ -22,13 +22,38 @@ async function detectUrl(): Promise<string> {
 	return "";
 }
 
+/** One-line live status from /api/rev: the pomodoro state and the pending inbox count. Best-effort. */
+function summarize(data: { focus?: { paused?: boolean; planned?: number; task_title?: string } | null; inbox?: number }, t: (zh: string, en: string) => string): string {
+	const focus = data.focus;
+	const parts: string[] = [];
+	if (focus) {
+		const title = focus.task_title ? ` · ${focus.task_title}` : "";
+		parts.push(focus.paused ? t(`番茄已暂停${title}`, `Pomodoro paused${title}`) : t(`番茄进行中 ${focus.planned ?? 25} 分钟${title}`, `Pomodoro ${focus.planned ?? 25} min${title}`));
+	} else {
+		parts.push(t("空闲", "Idle"));
+	}
+	if (data.inbox) parts.push(t(`收件箱 ${data.inbox} 条待整理`, `${data.inbox} inbox`));
+	return parts.join(" · ");
+}
+
 export function WorkbenchCard() {
 	const t = useBi();
 	const action = useAsyncAction();
 	const [url, setUrl] = useState<string | null>(null);
+	const [status, setStatus] = useState("");
 
 	useEffect(() => {
-		void action.run(async () => setUrl(await detectUrl()));
+		void action.run(async () => {
+			const found = await detectUrl();
+			setUrl(found);
+			if (!found) return;
+			try {
+				const res = await fetch(`${found}api/rev`, { signal: AbortSignal.timeout(2000) });
+				if (res.ok) setStatus(summarize(await res.json(), t));
+			} catch {
+				// status line is best-effort; the iframe itself is the real content
+			}
+		});
 	}, []);
 
 	if (url === null) return <Status action={action} label={t("检测本地工作台…", "Checking workbench…")} />;
@@ -44,7 +69,7 @@ export function WorkbenchCard() {
 		);
 	}
 	return (
-		<CardFrame icon="layout" tone="violet" title={t("个人工作台", "Workbench")} subtitle={t("Tokeny 技能 · 本地面板", "Tokeny skill · local panel")}>
+		<CardFrame icon="layout" tone="violet" title={t("个人工作台", "Workbench")} subtitle={status ? <><span className="wb-dot" aria-hidden />{t("在线", "Online")} · {status}</> : undefined}>
 			<div className="wb-frame">
 				<iframe src={url} title={t("个人工作台", "Workbench")} loading="lazy" />
 			</div>
