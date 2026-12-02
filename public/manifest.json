@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "TokenyTab",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "AI 原生新标签页：适用于 Microsoft Edge 的个人 AI 工作台",
 	"minimum_chrome_version": "120",
 	"icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },

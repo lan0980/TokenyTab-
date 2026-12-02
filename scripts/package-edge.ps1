@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 npm run build
 
-$zip = Join-Path $PWD "release\tokenytab-edge-0.3.0.zip"
+$zip = Join-Path $PWD "release\tokenytab-edge-0.4.0.zip"
 New-Item -ItemType Directory -Path (Join-Path $PWD "release") -Force | Out-Null
 if (Test-Path $zip) {
 	Remove-Item $zip
@@ -18,7 +18,7 @@ try {
 	$sha.Dispose()
 }
 $checksum = Join-Path $PWD "release\SHA256SUMS.txt"
-Set-Content -Path $checksum -Value "$hash  tokenytab-edge-0.3.0.zip" -Encoding ascii
+Set-Content -Path $checksum -Value "$hash  tokenytab-edge-0.4.0.zip" -Encoding ascii
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
