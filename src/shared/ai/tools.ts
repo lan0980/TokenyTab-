@@ -1,5 +1,5 @@
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-import { arr, bool, int, obj, oneOf, opt, str, unknown } from "@earendil-works/pi-schema";
+import { arr, bool, int, obj, oneOf, opt, str, unknown } from "./schema";
 import {
 	closeTabs,
 	discardIdleTabs,
@@ -15,19 +15,23 @@ import {
 	searchHistory,
 	toSavedTab,
 } from "../browser";
-import { type CardSpec, parseShowCard, SHOW_CARD_DOC } from "../cards";
+import { addToBoard, type CardSpec, listBoard, parseShowCard, saveBoard, SHOW_CARD_DOC } from "../cards";
 import { getAll } from "../db";
+import { type AutomationSchedule, describeSchedule, listAutomations, saveAutomation } from "../features/automations";
 import { buildBrief } from "../features/brief";
 import { startFocus } from "../features/focus";
 import { FILE_FORMAT_IDS, FILE_FORMATS, fileBlob, fileName, resolveFormat } from "../features/files";
 import { getFolderStatus, readLocalFile, saveToFolder, searchLocalFiles } from "../features/localfiles";
+import { forgetMemory, type MemoryCategory, saveMemory } from "../features/memory";
 import { addNote, searchNotes } from "../features/notes";
 import { addTasks, selectTasks, setTaskDone, type TaskScope } from "../features/tasks";
-import { addWidget, WIDGET_SPEC_DOC } from "../features/widgets";
+import { addWidget, updateWidget, WIDGET_SPEC_DOC, widgetDefaultSpan } from "../features/widgets";
 import { planTabClusters, restoreWorkspace, saveWorkspace, semanticHistorySearch } from "../features/workspace";
 import { BUILTIN_TOOLS } from "../sitetools/catalog";
+import { agentToolName } from "../sitetools/store";
+import type { SiteTool } from "../sitetools/types";
 import type { WidgetSpec } from "../types";
-import { createWebTools, type WebToolHost } from "./webTools";
+import { createWebToolGroups, createWebTools, type WebToolGroups, type WebToolHost } from "./webTools";
 
 export type ToolHost = WebToolHost;
 
@@ -47,7 +51,8 @@ function ok(text: string, card?: CardSpec): AgentToolResult<ToolCardDetails> {
 
 const json = (value: unknown): string => JSON.stringify(value);
 
-export function createTools(host: ToolHost): AgentTool<any, ToolCardDetails>[] {
+/** Core workspace/browser/notes/tasks/files tools (without web/site/photopea tools). */
+export function createCoreTools(host: ToolHost): AgentTool<any, ToolCardDetails>[] {
 	return [
 		// ── Canvas ───────────────────────────────────────────────────
 		defineTool({
@@ -323,7 +328,7 @@ export function createTools(host: ToolHost): AgentTool<any, ToolCardDetails>[] {
 				let savedTo: string | undefined;
 				// Saving needs edit access; only when it is already granted, since asking for it takes a click.
 				if ((await getFolderStatus())?.writable) {
-					const saved = await saveToFolder(name, fileBlob(p.content, format, name.replace(/\.[^.]+$/, "")), { prompt: false });
+					const saved = await saveToFolder(name, fileBlob(p.content, format, name.replace(/\.[^.]+$/, ""), { prompt: false });
 					name = saved.name;
 					savedTo = `${saved.folder}/${saved.name}`;
 				}
@@ -387,6 +392,61 @@ export function createTools(host: ToolHost): AgentTool<any, ToolCardDetails>[] {
 			},
 		}),
 
+		defineTool({
+			name: "workbench_overview",
+			label: "查看个人工作台",
+			description:
+				"读取本机「个人工作台」技能（personal-workbench）的实时概况：服务是否在线、番茄钟状态、收件箱、今日待办、日程与习惯。服务跑在 127.0.0.1:8790（被占自动 +1，最多探测到 8801）；离线时提示用户在 Tokeny 里说「打开工作台」。用户问「今天该干什么」「工作台里有什么」「我的待办/日程/习惯」时使用。",
+			parameters: obj({}),
+			execute: async () => {
+				let base = "";
+				for (let port = 8790; port <= 8801; port++) {
+					try {
+						const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1200) });
+						if (res.ok) {
+							base = `http://127.0.0.1:${port}`;
+							break;
+						}
+				} catch {
+					// nothing on this port — keep probing
+				}
+			}
+			if (!base) return ok("个人工作台服务未启动：请在 Tokeny 里说「打开工作台」启动后重试。");
+			const rev = await (await fetch(`${base}/api/rev`, { signal: AbortSignal.timeout(2000) })).json() as {
+				rev: number;
+				focus: { paused?: boolean; planned?: number; task_title?: string } | null;
+				inbox?: number;
+			};
+			const focus = rev.focus;
+			const lines: string[] = [];
+			const items: { label: string; value: string }[] = [];
+			if (focus) {
+				const title = focus.task_title ? `（${focus.task_title}）` : "";
+				lines.push(focus.paused ? `番茄已暂停${title}` : `番茄进行中 ${focus.planned ?? 25} 分钟${title}`);
+				items.push({ label: "番茄钟", value: focus.paused ? `已暂停${title}` : `进行中 ${focus.planned ?? 25} 分钟${title}` });
+			} else {
+				lines.push("番茄钟空闲");
+				items.push({ label: "番茄钟", value: "空闲" });
+			}
+			if (rev.inbox) {
+				lines.push(`收件箱 ${rev.inbox} 条待整理`);
+				items.push({ label: "收件箱", value: `${rev.inbox} 条待整理` });
+			}
+			let today: { tasks?: { status?: string }[]; events?: unknown[]; habits?: unknown[] } | null = null;
+			try {
+				today = await (await fetch(`${base}/api/today`, { signal: AbortSignal.timeout(3000) })).json();
+			} catch {
+				// today payload is optional; the rev line still answers
+			}
+			if (today) {
+				const openTasks = (today.tasks ?? []).filter((t) => t.status !== "done").length;
+				lines.push(`今日待办 ${openTasks} 项`, `今日日程 ${(today.events ?? []).length} 条`, `今日习惯 ${(today.habits ?? []).length} 个`);
+				items.push({ label: "今日待办", value: `${openTasks} 项` }, { label: "今日日程", value: `${(today.events ?? []).length} 条` }, { label: "今日习惯", value: `${(today.habits ?? []).length} 个` });
+			}
+			return ok(`个人工作台（127.0.0.1:${Number(base.split(":")[2])}，rev=${rev.rev}）\n${lines.join("\n")}`, { kind: "stats", title: "个人工作台", items });
+		},
+	}),
+
 		// ── Brief & widgets ───────────────────────────────────────────
 		defineTool({
 			name: "get_brief",
@@ -399,24 +459,173 @@ export function createTools(host: ToolHost): AgentTool<any, ToolCardDetails>[] {
 			},
 		}),
 		defineTool({
-			name: "create_widget",
-			label: "创建小组件",
-			description: `在首页添加一个小组件。${WIDGET_SPEC_DOC}`,
-			parameters: obj({ title: str(), spec: unknown({ description: "小组件 spec JSON 对象" }) }),
+			name: "save_memory",
+			label: "记住偏好",
+			description:
+				"把用户明确希望长期记住的个人偏好、习惯、背景信息或固定工作方式存进跨会话长期记忆（如「以后周报用英文」「我常住杭州」「偏好简洁列表」）。只存长期有效的信息，不存一次性任务或密码/密钥。",
+			parameters: obj({
+				text: str({ description: "简洁的一句话记忆内容" }),
+				category: opt(oneOf(["preference", "profile", "workflow", "fact"], { description: "类型：preference 偏好 / profile 个人信息 / workflow 工作习惯 / fact 常用事实" })),
+			}),
 			execute: async (_id, p) => {
-				const widget = await addWidget(p.title, p.spec as WidgetSpec);
-				return ok(`已添加小组件「${widget.title}」(${widget.spec.type})`, { kind: "widget", id: widget.id });
+				const { item, updated } = await saveMemory(p.text, (p.category as MemoryCategory | undefined) ?? "preference");
+				return ok(`${updated ? "已更新" : "已记住"}长期记忆「${item.text}」（用户可随时在「设置 → 个人与偏好 → AI 长期记忆」中查看或删除）。`);
 			},
 		}),
-		...createWebTools(host),
+		defineTool({
+			name: "delete_memory",
+			label: "忘记偏好",
+			description: "当用户要求忘掉之前记住的某条偏好或信息过时时，按关键词或记忆 id 删除对应的长期记忆。",
+			parameters: obj({ query: str({ description: "要删除的记忆 id 或关键词" }) }),
+			execute: async (_id, p) => {
+				const removed = await forgetMemory(p.query);
+				if (!removed.length) return ok(`没有找到与「${p.query}」匹配的长期记忆。`);
+				return ok(`已删除 ${removed.length} 条长期记忆：${removed.map((m) => `「${m.text}」`).join("、")}`);
+			},
+		}),
+		defineTool({
+			name: "list_automations",
+			label: "查看定时任务",
+			description: "列出用户已配置的定时自动任务及其调度时间与最近执行状态。",
+			parameters: obj({}),
+			execute: async () => {
+				const list = await listAutomations();
+				if (!list.length) return ok("当前没有已配置的定时自动任务（可以在「设置 → 定时任务」中管理，或直接让我帮你创建）。");
+				return ok(
+					json(
+						list.map((r) => ({
+							id: r.id,
+							name: r.name,
+							enabled: r.enabled,
+							schedule: describeSchedule(r),
+							lastStatus: r.lastStatus,
+							lastRunAt: r.lastRunAt,
+							lastSummary: r.lastSummary,
+						})),
+					),
+				);
+			},
+		}),
+		defineTool({
+			name: "create_automation",
+			label: "创建定时任务",
+			description:
+				"创建一个定时后台自主运行的 AI 任务（如每天早 8:30 生成科技速递、每周五下午 5 点自动整理本周周报）。后台运行结果会自动保存为对话与知识库笔记并推送桌面通知。",
+			parameters: obj({
+				name: str({ description: "任务名称，如「每日科技速递」「每周五周报」" }),
+				prompt: str({ description: "到点时交给 AI 自动执行的完整指令（可点名工具或技能）" }),
+				schedule: oneOf(["daily", "weekly", "interval"], { description: "调度类型：daily 每天 / weekly 每周 / interval 每隔几小时" }),
+				hour: opt(int({ description: "小时（0–23，daily/weekly 使用，默认 9）" })),
+				minute: opt(int({ description: "分钟（0–59，daily/weekly 使用，默认 0）" })),
+				weekday: opt(int({ description: "周几（0=周日, 1=周一…5=周五, 6=周六，weekly 使用，默认 5）" })),
+				intervalHours: opt(int({ description: "间隔小时数（1–24，interval 使用，默认 6）" })),
+			}),
+			execute: async (_id, p) => {
+				const rule = await saveAutomation({
+					name: p.name.trim(),
+					prompt: p.prompt.trim(),
+					enabled: true,
+					schedule: p.schedule as AutomationSchedule,
+					hour: p.hour ?? 9,
+					minute: p.minute ?? 0,
+					weekday: p.weekday,
+					intervalHours: p.intervalHours,
+					saveToNote: true,
+					notify: true,
+				});
+				return ok(`已创建定时任务「${rule.name}」（${describeSchedule(rule)}），到点后会在后台自动执行并将结果存入对话与知识库。可在「设置 → 定时任务」中随时编辑、立即运行或停用。`);
+			},
+		}),
+		defineTool({
+			name: "create_widget",
+			label: "创建桌面卡片",
+			description: `设计并创建一个高颜值、可交互、多尺寸自适应的桌面卡片，并自动放到首页/卡片页。优先使用 {"type":"card", ...} 组合规范。\n${WIDGET_SPEC_DOC}`,
+			parameters: obj({
+				title: str({ description: "简洁的卡片标题" }),
+				spec: unknown({ description: '卡片 spec JSON 对象（推荐 {"type":"card", ...}）' }),
+				pin: opt(bool({ description: "是否固定到首页「常用卡片」，默认 true" })),
+			}),
+			execute: async (_id, p) => {
+				const widget = await addWidget(p.title, p.spec as WidgetSpec);
+				const span = widgetDefaultSpan(widget);
+				const pinned = p.pin !== false;
+				await addToBoard({ kind: "widget", id: widget.id }, { pinned, ...span });
+				return ok(
+					`已创建桌面卡片「${widget.title}」（ID: ${widget.id}，推荐尺寸 ${span.cw}×${span.ch}，已${pinned ? "固定到首页" : "添加到卡片页"}，支持自由调整大小与拖拽）。`,
+					{ kind: "widget", id: widget.id },
+				);
+			},
+		}),
+		defineTool({
+			name: "update_widget",
+			label: "修改桌面卡片",
+			description: "按 ID 更新已有桌面卡片的标题或 spec（布局、组件、配色背景、数据源、交互状态或推荐尺寸），立即生效。",
+			parameters: obj({
+				id: str({ description: "要修改的卡片 ID" }),
+				title: opt(str({ description: "可选新标题" })),
+				spec: opt(unknown({ description: "可选完整新 spec JSON 对象" })),
+			}),
+			execute: async (_id, p) => {
+				const widget = await updateWidget(p.id, { title: p.title, spec: p.spec as WidgetSpec | undefined });
+				const span = widgetDefaultSpan(widget);
+				if (p.spec) {
+					const board = await listBoard();
+					let changed = false;
+					const next = board.map((item) => {
+						if (item.card.kind === "widget" && item.card.id === widget.id && (item.cw !== span.cw || item.ch !== span.ch)) {
+							changed = true;
+							return { ...item, cw: span.cw, ch: span.ch };
+						}
+						return item;
+					});
+					if (changed) await saveBoard(next);
+				}
+				return ok(`已更新桌面卡片「${widget.title}」（ID: ${widget.id}）`, { kind: "widget", id: widget.id });
+			},
+		}),
 	];
 }
 
-let labels: Record<string, string> | undefined;
+export interface WorkbenchToolGroups extends WebToolGroups {
+	core: AgentTool<any, ToolCardDetails>[];
+}
+
+/** Tool groups for progressive disclosure via toolRouter; also refreshes dynamic UI labels for custom site tools. */
+export function createWorkbenchToolGroups(host: ToolHost): WorkbenchToolGroups {
+	registerSiteToolLabels(host.siteTools);
+	return {
+		core: createCoreTools(host),
+		...createWebToolGroups(host),
+	};
+}
+
+export function createTools(host: ToolHost): AgentTool<any, ToolCardDetails>[] {
+	registerSiteToolLabels(host.siteTools);
+	return [...createCoreTools(host), ...createWebTools(host)];
+}
+
+let staticLabels: Record<string, string> | undefined;
+const dynamicSiteLabels = new Map<string, string>();
+
+/** Keep UI labels up to date whenever custom / learned site_* tools are loaded or saved. */
+export function registerSiteToolLabels(siteTools: Pick<SiteTool, "id" | "site" | "action">[]): void {
+	for (const t of siteTools) {
+		dynamicSiteLabels.set(agentToolName(t as SiteTool), `${t.site} · ${t.action}`);
+	}
+}
+
+function getStaticLabels(): Record<string, string> {
+	if (!staticLabels) {
+		const base = Object.fromEntries(createTools({ confirm: async () => false, siteTools: BUILTIN_TOOLS }).map((t) => [t.name, t.label]));
+		staticLabels = { ...base, find_site_tools: "查找网站工具" };
+	}
+	return staticLabels;
+}
 
 /** Short UI label for a tool call: the tool's label plus its main argument. */
-export function describeToolCall(name: string, args: Record<string, unknown>): string {
-	labels ??= Object.fromEntries(createTools({ confirm: async () => false, siteTools: BUILTIN_TOOLS }).map((t) => [t.name, t.label]));
+export function describeToolCall(name: string, args: Record<string, unknown>, siteTools?: SiteTool[]): string {
+	if (siteTools?.length) registerSiteToolLabels(siteTools);
+	const label = dynamicSiteLabels.get(name) ?? getStaticLabels()[name] ?? name;
 	const url = typeof args.url === "string" ? hostOf(args.url) : "";
 	const query = typeof args.query === "string" ? args.query : "";
 	// browser_fill_form: field count; browser_click_at: the point; photopea_run: the step's own label.
@@ -428,5 +637,5 @@ export function describeToolCall(name: string, args: Record<string, unknown>): s
 				: typeof args.x === "number" && typeof args.y === "number"
 					? `(${Math.round(args.x)}, ${Math.round(args.y)})`
 					: "";
-	return [labels[name] ?? name, url || query || detail].filter(Boolean).join(" · ");
+	return [label, url || query || detail].filter(Boolean).join(" · ");
 }
