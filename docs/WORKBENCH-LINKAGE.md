@@ -1,54 +1,67 @@
-# 个人工作台 × TokenyTab 联动架构
+# 个人工作台（Workbench）联动说明
 
-「个人工作台」技能（Python 服务 + SQLite）与 TokenyTab 扩展**双向可用**：应用开着时实时联动，应用没开时扩展内置页面照常工作。服务启动后自动握手同步。
+TokenyTab 新标签页的「个人工作台」卡片，与 Tokeny 桌面应用里的「个人工作台」技能（personal-workbench skill）共用同一份本机 SQLite 数据：浏览器页面和对话助手都能读写，切换到浏览器即可看到助手写入的内容，反之亦然。
 
-## 卡片形态
-
-扩展内置页面（`public/workbench/`，从技能 assets 搬入）：卡片库添加「个人工作台」后，瓦片内直接渲染完整工作台——**不依赖本地服务在线**，创建、编辑、提醒、分享全部可用。双击标题放大。
-
-## 双模数据层（public/workbench/bridge.js）
+## 架构
 
 ```
-打开卡片 → bridge.js 启动
-  ├─ 探测 127.0.0.1:8790–8801 成功 → 在线模式
-  │    所有 /api/* 代理到本地服务，响应镜像进 IndexedDB
-  └─ 探测失败 → 离线沙盒
-       GET   → 回放 IndexedDB 里缓存的响应（上次在线时的数据）
-       写操作 → dirty 队列 + 镜像本地表（界面立即可用）
+TokenyTab 新标签页                     本机（127.0.0.1）
+┌─────────────────────┐                ┌────────────────────────────┐
+│ WorkbenchCard       │  探测端口       │ 技能 personal-workbench     │
+│ src/ui/cards/       │ ──────────────▶│ scripts/server.py          │
+│   workbench.tsx     │  /api/health   │ HTTP 服务（静态页 + JSON API）│
+│   workbench.css     │                │                            │
+└──────────┬──────────┘                │ scripts/cli.py  ← Tokeny 助手│
+           │ iframe                    │ scripts/db.py  ← SQLite      │
+           ▼                           └────────────────────────────┘
+┌─────────────────────┐                          ▲          ▲
+│ 技能页面 assets/     │  /api/* 读写              │          │
+│ （原生 JS，无 CDN）  │ ────────────────────────┘          │
+└─────────────────────┘                                    │
+                                                           └─ cli.py 写入同一数据库
 ```
 
-- 在线模式与技能 CLI 写同一个 SQLite，页面 30s 轮询 `/api/rev` 自动重绘
-- 离线沙盒：待办、笔记、日程、习惯、目标、设置可离线读写；生活模块离线只读
+- 卡片只负责探测服务地址并嵌入 iframe，业务逻辑全部在技能侧。
+- 技能安装位置：`~/.tokeny/skills/personal-workbench/`（含 `SKILL.md`、`assets/`、`scripts/`）。
+- 数据存本机 SQLite（`data/workbench.db`，日志模式 DELETE），技能目录的 `config.json` 可改数据目录。
 
-## 握手同步协议（服务启动后）
+## 端口探测
 
-```mermaid
-flowchart LR
-    P[探测服务上线] --> L["拉取 /api/export 全量<br/>（跳过有待推送脏数据的表）"]
-    L --> Q["推送 dirty 队列<br/>（离线期间的写操作）"]
-    Q --> C{"记录级冲突检测<br/>服务端 updated_at 更新？"}
-    C -->|是| F["记入 conflicts 清单<br/>服务端版本生效"]
-    C -->|否| G["清空队列<br/>刷新回放缓存"]
-```
+`server.py` 启动时从 `--port`（默认 8790）开始，向上探测 12 个端口（8790–8801），占用则自动递增。卡片侧 `detectUrl()` 同样依次探测 8790–8801 的 `/api/health`，命中即嵌入；全部未命中显示「本地服务未启动」提示与重试按钮。
 
-- 由页面（bridge.js，开着时）或 background（`src/background/wb-sync.ts`，每 30s alarm，页面没开时兜底）执行，两者通过 `meta.syncingBy` 互斥
-- 冲突策略：记录级 LWW（updated_at 大者胜）；被覆盖的本地改动进 conflicts 清单
+## 联动机制
 
-## 改动文件
+- **浏览器写入**：页面所有操作（待办、习惯、番茄钟、记账等）经 `/api/*` 落库。
+- **助手写入**：Tokeny 助手用技能 CLI 写同一数据库，例如
+  `python scripts/cli.py task add "标题"`、
+  `python scripts/cli.py review evening --text`。
+- **自动重绘**：页面每 30 秒、以及窗口重新获得焦点时请求 `/api/rev` 比对数据版本号（`db.rev`），有变化即重绘。助手写入后切回浏览器即可看到，无需刷新。
+- **番茄钟共享**：`focus` 状态由服务端持有，页面与 CLI 看到同一份计时状态，同一时刻至多一个进行中的专注（数据库唯一索引兜底）。
 
-| 文件 | 内容 |
+## 启动方式
+
+- 对话里直接对 Tokeny 助手说「打开工作台」，助手以后台方式启动服务并告知地址。
+- 手动启动：
+  ```bash
+  python scripts/cli.py status          # 先看服务在不在跑
+  python scripts/server.py --port 8790  # 没在跑就启动（端口占用自动 +1）
+  ```
+
+## 维护与排障
+
+| 现象 | 处理 |
 | --- | --- |
-| `public/workbench/` | 工作台页面全套（技能 assets 搬入）+ `bridge.js` 双模数据层 |
-| `src/ui/cards/workbench.tsx` | iframe 指向扩展内置页；副标题显示在线/离线状态 |
-| `src/background/wb-sync.ts` | 兜底握手同步（探测→拉取→推送→冲突） |
-| `src/background/index.ts` | 接入 wb-sync |
-| `src/shared/cards.ts` | `CardSpec` 注册 workbench 卡片（AI 可生成，2×1） |
-| `src/ui/cards/CardView.tsx` | 渲染分发 |
-| `src/ui/board/CustomizeDrawer.tsx` | 卡片库一键添加 |
-| `src/ui/nav/PinnedCards.tsx` | 图标注册 |
+| 卡片显示「本地服务未启动」 | 服务未启动或端口被占满（8790–8801 全占用才会失败）；点重试或重启服务 |
+| 卡片空白/加载失败 | 检查 127.0.0.1 服务是否存活；页面无 CDN 依赖，离线可用 |
+| 助手写入后页面没变 | 正常现象：最多 30 秒或切回窗口时重绘；确认 `/api/rev` 返回的 rev 已变化 |
+| 换机器/同步数据 | 数据目录可指向网盘同步目录（`config data-dir <目录> [--move]`），备份在数据目录 `backups/` |
 
-## 使用
+技能升级：替换 `~/.tokeny/skills/personal-workbench/` 下的 `assets/`、`scripts/`、`references/`、`SKILL.md`（`data/` 不动），重启服务即可。
 
-1. Tokeny 里说「打开工作台」启动技能服务（可选——不启动也能用沙盒）
-2. 新标签页 → 定制首页 → 卡片库 → 添加「个人工作台」
-3. 服务启动后自动同步；副标题显示「在线联动」或「离线沙盒」
+## 改动清单（本卡片）
+
+- `src/ui/cards/workbench.tsx` / `workbench.css`：新卡片组件，端口探测 + iframe 嵌入。
+- `src/shared/cards.ts`：新增 `workbench` 卡片 kind（库、标题、默认跨 2×1）。
+- `src/ui/cards/CardView.tsx`：kind 分发到 `WorkbenchCard`。
+- `src/ui/board/CustomizeDrawer.tsx`：卡片库加入「个人工作台」（仅中文界面显示）。
+- `src/ui/nav/PinnedCards.tsx`：kind 图标映射。

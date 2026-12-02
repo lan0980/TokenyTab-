@@ -3,7 +3,7 @@ import type { CardSpec } from "../../shared/cards";
 import { CardHost, type CardVariant } from "./CardFrame";
 import { FileCard } from "./file";
 import { DailyImageCard, GamesCard, HotCard, MoyuCard, PoemCard } from "./fun";
-import { BriefCard, FocusCard, MailCard, NotesCard, ResumeCard, ReviewCard, TabsCard, TasksCard, WorkspacesCard } from "./live";
+import { BriefCard, FocusCard, NotesCard, ResumeCard, ReviewCard, TabsCard, TasksCard, WorkspacesCard } from "./live";
 import { WeatherCard } from "./weather";
 import {
 	ChecklistCard,
@@ -19,9 +19,11 @@ import {
 	WebCard,
 } from "./snapshot";
 import { TabPlanCard } from "./tabplan";
+import { AmountCard, CalculatorCard, IncenseCard, UnitConvertCard } from "./tools";
 import { CalendarCard, CountdownDaysCard, HabitsCard, MemoCard, WorldClockCard } from "./planner";
 import { ChartCard, EntityCard, MediaCard, ProsConsCard, TimelineCard } from "./rich";
 import { SitesCard } from "./sites";
+import { SiteToolCard } from "./siteTool";
 import { WidgetCard } from "./widgets";
 import { WorkbenchCard } from "./workbench";
 
@@ -47,8 +49,6 @@ function CardBody({ card }: { card: CardSpec }) {
 			return <WorkspacesCard ids={card.ids} />;
 		case "notes":
 			return <NotesCard ids={card.ids} query={card.query} title={card.title} />;
-		case "mail":
-			return <MailCard />;
 		case "web":
 			return <WebCard card={card} />;
 		case "image":
@@ -98,7 +98,7 @@ function CardBody({ card }: { card: CardSpec }) {
 		case "memo":
 			return <MemoCard />;
 		case "sites":
-			return <SitesCard />;
+			return <SitesCard list={card.list} />;
 		case "calendar":
 			return <CalendarCard />;
 		case "countdown-days":
@@ -107,6 +107,16 @@ function CardBody({ card }: { card: CardSpec }) {
 			return <WorldClockCard />;
 		case "habits":
 			return <HabitsCard />;
+		case "calculator":
+			return <CalculatorCard />;
+		case "unit-convert":
+			return <UnitConvertCard />;
+		case "rmb-upper":
+			return <AmountCard />;
+		case "incense":
+			return <IncenseCard />;
+		case "site-tool":
+			return <SiteToolCard card={card} />;
 		case "workbench":
 			return <WorkbenchCard />;
 	}
@@ -114,10 +124,11 @@ function CardBody({ card }: { card: CardSpec }) {
 
 /**
  * Render any CardSpec. "tile": the `.w-head`/`.w-body`/`.w-foot` content of a board tile (BoardGrid supplies
- * the `.w` box and `tileActions`). "chat": a complete `.card` with quote and pin-to-home actions.
+ * the `.w` box, `tileActions`, and `tinted` when the user coloured the tile). "chat": a complete `.card` with quote and
+ * pin-to-home actions.
  */
-export function CardView({ card, variant, tileActions }: { card: CardSpec; variant: CardVariant; tileActions?: ReactNode }) {
-	const host = useMemo(() => ({ card, variant, tileActions }), [card, variant, tileActions]);
+export function CardView({ card, variant, tileActions, tinted }: { card: CardSpec; variant: CardVariant; tileActions?: ReactNode; tinted?: boolean }) {
+	const host = useMemo(() => ({ card, variant, tileActions, tinted }), [card, variant, tileActions, tinted]);
 	return (
 		<CardHost.Provider value={host}>
 			<CardBody card={card} />

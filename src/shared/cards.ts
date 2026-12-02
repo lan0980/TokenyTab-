@@ -3,11 +3,12 @@
 // cards carry their data.
 import { getAll, newId, put, putMany, remove, seedOnce } from "./db";
 import type { FileFormat } from "./features/files";
+import { HOT_SOURCES, hotSourceName, type HotSource } from "./features/hot";
 import type { LocalHit } from "./features/localfiles";
 import type { TabClusterPlan } from "./features/workspace";
+import { bi, getLocale, isEn, type Locale } from "./i18n";
 import type { MediaLayout, SiteResultItem } from "./sitetools/types";
 import type { BoardItem } from "./types";
-import { HOT_SOURCES, type HotSource } from "./features/hot";
 
 export interface CardTab {
 	id: number;
@@ -29,7 +30,6 @@ export type CardSpec =
 	| { kind: "tabs"; tabIds?: number[]; title?: string }
 	| { kind: "workspaces"; ids?: string[] }
 	| { kind: "notes"; ids?: string[]; query?: string; title?: string }
-	| { kind: "mail" }
 	// Live: 娱乐 / 功能 cards; their state lives in kv (shared/features/planner.ts) or network caches
 	| { kind: "hot"; source?: HotSource }
 	| { kind: "daily-image" }
@@ -37,14 +37,21 @@ export type CardSpec =
 	| { kind: "poem" }
 	| { kind: "moyu" }
 	| { kind: "memo" }
-	| { kind: "sites" }
+	/** 网站: the shared list, or (`list`) a 网站格子 of its own on 常用卡片, mixed in with the cards. */
+	| { kind: "sites"; list?: string }
 	| { kind: "calendar" }
 	| { kind: "countdown-days" }
 	| { kind: "world-clock" }
 	| { kind: "habits" }
+	| { kind: "calculator" }
+	| { kind: "unit-convert" }
+	| { kind: "rmb-upper" }
+	| { kind: "incense" }
 	// Snapshots: produced by tools / AI
 	| { kind: "web"; toolId: string; title: string; url: string; items: SiteResultItem[]; excerpt?: string; durationMs?: number; layout?: MediaLayout }
 	| { kind: "image"; src: string; title?: string; download?: string }
+	/** A website tool the AI saved from its own work (save_site_tool): the live tool, read from the store by id. */
+	| { kind: "site-tool"; id: string }
 	| { kind: "tab-plan"; plan: TabClusterPlan; tabs: CardTab[] }
 	| { kind: "history"; query: string; results: { url: string; title: string; lastVisitTime: number; reason?: string }[] }
 	| { kind: "pages"; pages: { tabId?: number; title: string; url: string; chars: number }[] }
@@ -59,16 +66,16 @@ export type CardSpec =
 	| { kind: "markdown"; title?: string; text: string }
 	| { kind: "media"; title?: string; layout?: MediaLayout; items: SiteResultItem[] }
 	| {
-			kind: "entity";
-			title: string;
-			subtitle?: string;
-			image?: string;
-			url?: string;
-			rating?: number;
-			ratingMax?: number;
-			tags?: string[];
-			facts?: { label: string; value: string }[];
-			summary?: string;
+		kind: "entity";
+		title: string;
+		subtitle?: string;
+		image?: string;
+		url?: string;
+		rating?: number;
+		ratingMax?: number;
+		tags?: string[];
+		facts?: { label: string; value: string }[];
+		summary?: string;
 	  }
 	| { kind: "chart"; title?: string; type?: "bar" | "line" | "pie"; labels: string[]; series: { name: string; values: number[] }[]; unit?: string }
 	| { kind: "timeline"; title?: string; items: { time: string; title: string; note?: string }[] }
@@ -93,10 +100,10 @@ export const SHOW_CARD_DOC = `card 是以下之一（JSON）：
 实时卡片（展示用户本地数据的最新状态）：
 - {"kind":"tasks","scope":"today|open|all"}  {"kind":"brief"}  {"kind":"resume"}  {"kind":"review"}  {"kind":"focus"}  {"kind":"weather"}
 - {"kind":"workspaces"}  {"kind":"tabs"}  {"kind":"notes","query":"可选"}
-- {"kind":"hot","source":"bilibili|zhihu|baidu|douyin|hn"} 热榜  {"kind":"daily-image"} 必应每日一图  {"kind":"games"} Epic 喜加一  {"kind":"poem"} 今日诗词
+- {"kind":"hot","source":"bilibili|zhihu|baidu|douyin|hn|reddit|github|lobsters"} 热榜  {"kind":"daily-image"} 必应每日一图  {"kind":"games"} Epic 喜加一  {"kind":"poem"} 今日诗词 / Quote
 - {"kind":"moyu"} 摸鱼日历（下班/周末/假期/发薪倒计时）  {"kind":"calendar"} 日历（农历、节假日与调休）  {"kind":"memo"} 便签  {"kind":"sites"} 用户收藏的一组网站链接
-- {"kind":"countdown-days"} 倒数日  {"kind":"world-clock"} 世界时钟  {"kind":"habits"} 习惯打卡  {"kind":"mail"} 邮件只读卡片
-- {"kind":"workbench"} 个人工作台（本地技能面板，嵌入 127.0.0.1:8790）`;
+- {"kind":"countdown-days"} 倒数日  {"kind":"world-clock"} 世界时钟  {"kind":"habits"} 习惯打卡
+- {"kind":"calculator"} 计算器  {"kind":"unit-convert"} 单位换算（长度/重量/温度/数据/面积/速度）  {"kind":"rmb-upper"} 金额大写  {"kind":"incense"} 上香`;
 
 const SHOW_CARD_KINDS: Record<string, true> = {
 	table: true,
@@ -130,8 +137,11 @@ const SHOW_CARD_KINDS: Record<string, true> = {
 	"countdown-days": true,
 	"world-clock": true,
 	habits: true,
-	mail: true,
-	workbench: true,
+	calculator: true,
+	"unit-convert": true,
+	"rmb-upper": true,
+	incense: true,
+	"workbench": true,
 };
 
 /** Validate a model-supplied card; throws a message the model can act on. */
@@ -217,69 +227,122 @@ export const CARD_TITLES: Partial<Record<CardKind, string>> = {
 	"countdown-days": "倒数日",
 	"world-clock": "世界时钟",
 	habits: "习惯打卡",
-	mail: "邮件",
+	calculator: "计算器",
+	"unit-convert": "单位换算",
+	"rmb-upper": "金额大写",
+	incense: "上香",
 	workbench: "个人工作台",
+	"site-tool": "网站工具",
 };
+
+export const CARD_TITLES_EN: Partial<Record<CardKind, string>> = {
+	resume: "Workspace",
+	tasks: "Tasks",
+	brief: "Daily Brief",
+	review: "Daily Review",
+	focus: "Focus Timer",
+	weather: "Weather",
+	workspaces: "Workspaces",
+	tabs: "Open Tabs",
+	notes: "Saved Notes",
+	hot: "Trending",
+	"daily-image": "Daily Photo",
+	games: "Free Games",
+	poem: "Daily Quote",
+	moyu: "Workday Countdown",
+	memo: "Sticky Note",
+	sites: "Sites",
+	calendar: "Calendar",
+	"countdown-days": "Countdowns",
+	"world-clock": "World Clock",
+	habits: "Habits",
+	calculator: "Calculator",
+	"unit-convert": "Unit Converter",
+	"rmb-upper": "CNY Uppercase",
+	incense: "Lucky Shrine",
+	workbench: "Workbench",
+	"site-tool": "Site Tool",
+};
+
+export function cardTitle(kind: CardKind, locale: Locale = getLocale()): string {
+	return (locale === "en" ? CARD_TITLES_EN[kind] : CARD_TITLES[kind]) ?? CARD_TITLES[kind] ?? kind;
+}
 
 /** One-line description used for the model's context and for quoting a card into the composer. */
 export function describeCard(card: CardSpec): string {
 	switch (card.kind) {
 		case "tasks":
-			return `任务列表（${card.ids ? `${card.ids.length} 个指定任务` : (card.scope ?? "today")}）`;
+			return bi(
+				`任务列表（${card.ids ? `${card.ids.length} 个指定任务` : (card.scope ?? "today")}）`,
+				`Tasks (${card.ids ? `${card.ids.length} selected` : (card.scope ?? "today")})`,
+			);
 		case "widget":
-			return `小组件 ${card.id}`;
+			return bi(`小组件 ${card.id}`, `Widget ${card.id}`);
 		case "tabs":
-			return `标签页列表${card.tabIds ? `（${card.tabIds.join(",")}）` : ""}`;
+			return bi(`标签页列表${card.tabIds ? `（${card.tabIds.join(",")}）` : ""}`, `Open tabs${card.tabIds ? ` (${card.tabIds.join(",")})` : ""}`);
 		case "notes":
-			return `知识库笔记${card.query ? `：${card.query}` : ""}${card.ids ? `（${card.ids.length} 条）` : ""}`;
+			return bi(
+				`知识库笔记${card.query ? `：${card.query}` : ""}${card.ids ? `（${card.ids.length} 条）` : ""}`,
+				`Notes${card.query ? `: ${card.query}` : ""}${card.ids ? ` (${card.ids.length})` : ""}`,
+			);
 		case "web":
-			return `${card.title}：${card.items
+			return `${card.title}: ${card.items
 				.slice(0, 8)
 				.map((i) => `${i.title}${i.url ? ` ${i.url}` : ""}`)
-				.join("；")}`;
+				.join("; ")}`;
 		case "image":
-			return `图片：${card.title ?? ""}`;
+			return bi(`图片：${card.title ?? ""}`, `Image: ${card.title ?? ""}`);
 		case "tab-plan":
-			return `标签分组方案：${card.plan.groups.map((g) => `${g.name}(${g.tabIds.length})`).join("、")}；建议关闭 ${card.plan.close.length} 个`;
+			return bi(
+				`标签分组方案：${card.plan.groups.map((g) => `${g.name}(${g.tabIds.length})`).join("、")}；建议关闭 ${card.plan.close.length} 个`,
+				`Tab plan: ${card.plan.groups.map((g) => `${g.name}(${g.tabIds.length})`).join(", ")}; suggest closing ${card.plan.close.length}`,
+			);
 		case "history":
-			return `浏览记录搜索「${card.query}」：${card.results.map((r) => r.title).join("；")}`;
+			return bi(
+				`浏览记录搜索「${card.query}」：${card.results.map((r) => r.title).join("；")}`,
+				`History search "${card.query}": ${card.results.map((r) => r.title).join("; ")}`,
+			);
 		case "pages":
-			return `已读取页面：${card.pages.map((p) => p.title).join("；")}`;
+			return bi(`已读取页面：${card.pages.map((p) => p.title).join("；")}`, `Read pages: ${card.pages.map((p) => p.title).join("; ")}`);
 		case "local-files":
-			return `本地文件夹搜索「${card.query}」：${card.hits.map((h) => h.path).join("；")}`;
+			return bi(
+				`本地文件夹搜索「${card.query}」：${card.hits.map((h) => h.path).join("；")}`,
+				`Local files "${card.query}": ${card.hits.map((h) => h.path).join("; ")}`,
+			);
 		case "file":
-			return `文件「${card.name}」${card.savedTo ? `（已保存到 ${card.savedTo}）` : ""}：\n${card.content.slice(0, 2000)}`;
+			return bi(
+				`文件「${card.name}」${card.savedTo ? `（已保存到 ${card.savedTo}）` : ""}：\n${card.content.slice(0, 2000)}`,
+				`File "${card.name}"${card.savedTo ? ` (saved to ${card.savedTo})` : ""}:\n${card.content.slice(0, 2000)}`,
+			);
 		case "links":
-			return `${card.title ?? "链接"}：${card.items.map((i) => `${i.title} ${i.url}`).join("；")}`;
+			return `${card.title ?? bi("链接", "Links")}: ${card.items.map((i) => `${i.title} ${i.url}`).join("; ")}`;
 		case "table":
-			return `${card.title ?? "表格"}：${[card.columns.join(" | "), ...card.rows.map((r) => r.join(" | "))].join("\n")}`;
+			return `${card.title ?? bi("表格", "Table")}: ${[card.columns.join(" | "), ...card.rows.map((r) => r.join(" | "))].join("\n")}`;
 		case "stats":
-			return `${card.title ?? "数据"}：${card.items.map((i) => `${i.label}=${i.value}`).join("，")}`;
+			return `${card.title ?? bi("数据", "Stats")}: ${card.items.map((i) => `${i.label}=${i.value}`).join(", ")}`;
 		case "checklist":
-			return `${card.title ?? "清单"}：${card.items.join("；")}`;
+			return `${card.title ?? bi("清单", "Checklist")}: ${card.items.join("; ")}`;
 		case "choices":
-			return `选项：${card.question ?? ""} ${card.options.join(" / ")}`;
+			return `${bi("选项", "Choices")}: ${card.question ?? ""} ${card.options.join(" / ")}`;
 		case "markdown":
-			return `${card.title ?? "内容"}：${card.text.slice(0, 500)}`;
+			return `${card.title ?? bi("内容", "Note")}: ${card.text.slice(0, 500)}`;
 		case "media":
-			return `${card.title ?? "内容"}：${card.items
+			return `${card.title ?? bi("内容", "Media")}: ${card.items
 				.slice(0, 10)
 				.map((i) => `${i.title}${i.url ? ` ${i.url}` : ""}`)
-				.join("；")}`;
+				.join("; ")}`;
 		case "entity":
-			return `${card.title}${card.subtitle ? `（${card.subtitle}）` : ""}${card.rating !== undefined ? ` 评分 ${card.rating}` : ""}：${(card.facts ?? []).map((f) => `${f.label} ${f.value}`).join("，")} ${card.summary ?? ""}`;
+			return `${card.title}${card.subtitle ? ` (${card.subtitle})` : ""}${card.rating !== undefined ? ` ${bi("评分", "Rating")} ${card.rating}` : ""}: ${(card.facts ?? []).map((f) => `${f.label} ${f.value}`).join(", ")} ${card.summary ?? ""}`;
 		case "chart":
-			return `${card.title ?? "图表"}：${card.series.map((s) => `${s.name} ${card.labels.map((l, i) => `${l}=${s.values[i]}`).join(",")}`).join("；")}`;
+			return `${card.title ?? bi("图表", "Chart")}: ${card.series.map((s) => `${s.name} ${card.labels.map((l, i) => `${l}=${s.values[i]}`).join(",")}`).join("; ")}`;
 		case "timeline":
-			return `${card.title ?? "时间线"}：${card.items.map((i) => `${i.time} ${i.title}`).join("；")}`;
+			return `${card.title ?? bi("时间线", "Timeline")}: ${card.items.map((i) => `${i.time} ${i.title}`).join("; ")}`;
 		case "proscons":
-			return `${card.title ?? "利弊"}：优点 ${card.pros.join("、")}；缺点 ${card.cons.join("、")}${card.verdict ? `；结论 ${card.verdict}` : ""}`;
+			return `${card.title ?? bi("利弊", "Pros & Cons")}: ${bi("优点", "Pros")} ${card.pros.join(", ")}; ${bi("缺点", "Cons")} ${card.cons.join(", ")}${card.verdict ? `; ${bi("结论", "Verdict")} ${card.verdict}` : ""}`;
 		case "hot":
-			return card.source ? (HOT_SOURCES.find((s) => s.id === card.source)?.name ?? "热榜") : "热榜";
-		case "mail":
-			return "邮件：未读邮件、摘要与只读操作";
+			return card.source ? hotSourceName(card.source) : cardTitle("hot");
 		default:
-			return CARD_TITLES[card.kind] ?? card.kind;
+			return cardTitle(card.kind);
 	}
 }
 
@@ -287,6 +350,7 @@ export function describeCard(card: CardSpec): string {
 
 /** Default grid span for a card kind (columns × rows). */
 export function defaultSpan(card: CardSpec): { cw: number; ch: number } {
+	if (card.kind === "sites" && card.list) return { cw: 1, ch: 1 };
 	switch (card.kind) {
 		case "resume":
 		case "brief":
@@ -301,7 +365,10 @@ export function defaultSpan(card: CardSpec): { cw: number; ch: number } {
 		case "games":
 		case "habits":
 		case "sites":
-		case "mail":
+		case "calculator":
+		case "unit-convert":
+		case "rmb-upper":
+		case "incense":
 		case "workbench":
 			return { cw: 2, ch: 1 };
 		default:
@@ -309,7 +376,7 @@ export function defaultSpan(card: CardSpec): { cw: number; ch: number } {
 	}
 }
 
-const DEFAULT_BOARD: { card: CardSpec; pinned: boolean }[] = [
+const DEFAULT_BOARD_ZH: { card: CardSpec; pinned: boolean }[] = [
 	{ card: { kind: "resume" }, pinned: true },
 	{ card: { kind: "tasks", scope: "today" }, pinned: true },
 	{ card: { kind: "weather" }, pinned: true },
@@ -322,8 +389,26 @@ const DEFAULT_BOARD: { card: CardSpec; pinned: boolean }[] = [
 	{ card: { kind: "moyu" }, pinned: false },
 	{ card: { kind: "memo" }, pinned: false },
 	{ card: { kind: "daily-image" }, pinned: false },
-	{ card: { kind: "mail" }, pinned: false },
 ];
+
+const DEFAULT_BOARD_EN: { card: CardSpec; pinned: boolean }[] = [
+	{ card: { kind: "resume" }, pinned: true },
+	{ card: { kind: "tasks", scope: "today" }, pinned: true },
+	{ card: { kind: "weather" }, pinned: true },
+	{ card: { kind: "brief" }, pinned: false },
+	{ card: { kind: "focus" }, pinned: false },
+	{ card: { kind: "hot", source: "hn" }, pinned: false },
+	{ card: { kind: "world-clock" }, pinned: false },
+	{ card: { kind: "unit-convert" }, pinned: false },
+	{ card: { kind: "calendar" }, pinned: false },
+	{ card: { kind: "memo" }, pinned: false },
+	{ card: { kind: "daily-image" }, pinned: false },
+	{ card: { kind: "notes" }, pinned: false },
+];
+
+function defaultBoardFor(locale: Locale = getLocale()) {
+	return locale === "en" ? DEFAULT_BOARD_EN : DEFAULT_BOARD_ZH;
+}
 
 /** Defaults added after the first release: boards seeded earlier receive them once, appended at the end. */
 const ADDED_DEFAULTS_V2: CardKind[] = ["hot", "calendar", "moyu", "memo", "daily-image"];
@@ -334,13 +419,15 @@ let seeding: Promise<void> | undefined;
 /** Board items in order; each default set is seeded once so users can freely remove everything. */
 export async function listBoard(): Promise<BoardItem[]> {
 	seeding ??= (async () => {
+		const boardDef = defaultBoardFor();
 		await seedOnce("board-seeded", "board", () =>
-			DEFAULT_BOARD.map(({ card, pinned }, order) => ({ id: newId(), card, pinned, order, createdAt: Date.now(), ...defaultSpan(card) })),
+			boardDef.map(({ card, pinned }, order) => ({ id: newId(), card, pinned, order, createdAt: Date.now(), ...defaultSpan(card) })),
 		);
 		// Fresh boards already hold these from the seed above, so only older boards gain anything here.
 		await seedOnce("board-seeded-2", "board", (existing) => {
+			if (isEn()) return [];
 			let order = Math.max(-1, ...existing.map((i) => i.order));
-			return DEFAULT_BOARD.filter(({ card }) => ADDED_DEFAULTS_V2.includes(card.kind) && !existing.some((i) => i.card.kind === card.kind)).map(({ card, pinned }) => ({
+			return DEFAULT_BOARD_ZH.filter(({ card }) => ADDED_DEFAULTS_V2.includes(card.kind) && !existing.some((i) => i.card.kind === card.kind)).map(({ card, pinned }) => ({
 				id: newId(),
 				card,
 				pinned,
@@ -357,15 +444,17 @@ export async function listBoard(): Promise<BoardItem[]> {
 	return (await getAll("board")).sort((a, b) => a.order - b.order);
 }
 
-export async function addToBoard(card: CardSpec, options: { pinned?: boolean } = {}): Promise<BoardItem> {
+export async function addToBoard(card: CardSpec, options: { pinned?: boolean; cw?: number; ch?: number } = {}): Promise<BoardItem> {
 	const items = await getAll("board");
+	const def = defaultSpan(card);
 	const item: BoardItem = {
 		id: newId(),
 		card,
 		pinned: options.pinned ?? false,
 		order: Math.max(-1, ...items.map((p) => p.order)) + 1,
 		createdAt: Date.now(),
-		...defaultSpan(card),
+		cw: options.cw ?? def.cw,
+		ch: options.ch ?? def.ch,
 	};
 	await put("board", item);
 	return item;
@@ -392,10 +481,11 @@ export async function deleteWidget(id: string): Promise<void> {
 
 /** 重置布局: default spans, order, pinned flags and 常用卡片 positions; cards the user added keep their relative order after the defaults. */
 export async function resetBoardLayout(): Promise<void> {
+	const boardDef = defaultBoardFor();
 	const items = (await listBoard()).map((item) => {
-		const slot = DEFAULT_BOARD.findIndex((d) => d.card.kind === item.card.kind);
-		return { item, slot, rank: slot < 0 ? DEFAULT_BOARD.length + item.order : slot };
+		const slot = boardDef.findIndex((d) => d.card.kind === item.card.kind);
+		return { item, slot, rank: slot < 0 ? boardDef.length + item.order : slot };
 	});
 	items.sort((a, b) => a.rank - b.rank);
-	await saveBoard(items.map(({ item, slot }) => ({ ...item, ...defaultSpan(item.card), x: undefined, y: undefined, pinned: slot < 0 ? item.pinned : DEFAULT_BOARD[slot].pinned })));
+	await saveBoard(items.map(({ item, slot }) => ({ ...item, ...defaultSpan(item.card), x: undefined, y: undefined, pinned: slot < 0 ? item.pinned : boardDef[slot].pinned })));
 }
