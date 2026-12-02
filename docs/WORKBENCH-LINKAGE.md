@@ -38,6 +38,24 @@ TokenyTab 新标签页                     本机（127.0.0.1）
 - **自动重绘**：页面每 30 秒、以及窗口重新获得焦点时请求 `/api/rev` 比对数据版本号（`db.rev`），有变化即重绘。助手写入后切回浏览器即可看到，无需刷新。
 - **番茄钟共享**：`focus` 状态由服务端持有，页面与 CLI 看到同一份计时状态，同一时刻至多一个进行中的专注（数据库唯一索引兜底）。
 
+### 卡片状态灯与在线摘要
+
+卡片标题栏在服务在线时显示绿点 + 一行摘要，数据来自 `/api/rev`（番茄状态、收件箱待整理数），随页面加载刷新；服务离线时显示启动指引与重试按钮。
+
+### 对话读取：workbench_overview 工具
+
+TokenyTab 对话里的 AI 可调用 `workbench_overview` 工具：探测 8790–8801 的 `/api/health`，命中后读 `/api/rev` 与 `/api/today`，返回文本概况并渲染「个人工作台」统计卡片（番茄钟、收件箱、今日待办/日程/习惯数）；服务离线时提示用户先在 Tokeny 里说「打开工作台」。用户问「今天该干什么」「工作台里有什么」时触发。
+
+### 开机自启（可选）
+
+让服务开机自动运行，卡片永远在线。Windows：在启动文件夹（Win+R 输入 `shell:startup`）新建快捷方式，目标：
+
+```text
+pythonw "C:\Users\<用户名>\.tokeny\skills\personal-workbench\scripts\server.py"
+```
+
+macOS：在「系统设置 → 通用 → 登录项」添加同样命令（`python` 换成 `python3`）。停用就删掉快捷方式/登录项，不影响数据。
+
 ## 启动方式
 
 - 对话里直接对 Tokeny 助手说「打开工作台」，助手以后台方式启动服务并告知地址。
@@ -60,7 +78,8 @@ TokenyTab 新标签页                     本机（127.0.0.1）
 
 ## 改动清单（本卡片）
 
-- `src/ui/cards/workbench.tsx` / `workbench.css`：新卡片组件，端口探测 + iframe 嵌入。
+- `src/ui/cards/workbench.tsx` / `workbench.css`：新卡片组件，端口探测 + iframe 嵌入；标题栏带在线状态灯与 `/api/rev` 摘要（番茄状态、收件箱数）。
+- `src/shared/ai/tools.ts`：新增 `workbench_overview` 工具，TokenyTab 对话 AI 可读工作台实时概况并渲染统计卡片。
 - `src/shared/cards.ts`：新增 `workbench` 卡片 kind（库、标题、默认跨 2×1）。
 - `src/ui/cards/CardView.tsx`：kind 分发到 `WorkbenchCard`。
 - `src/ui/board/CustomizeDrawer.tsx`：卡片库加入「个人工作台」（仅中文界面显示）。
