@@ -1,0 +1,55 @@
+		defineTool({
+			name: "workbench_overview",
+			label: "查看个人工作台",
+			description:
+				"读取本机「个人工作台」技能（personal-workbench）的实时概况：服务是否在线、番茄钟状态、收件箱、今日待办、日程与习惯。服务跑在 127.0.0.1:8790（被占自动 +1，最多探测到 8801）；离线时提示用户在 Tokeny 里说「打开工作台」。用户问「今天该干什么」「工作台里有什么」「我的待办/日程/习惯」时使用。",
+			parameters: obj({}),
+			execute: async () => {
+				// Probe /api/rev (workbench-specific): Tokeny's own LinkAI Gateway also answers /api/health on 8790.
+				let base = "";
+				for (let port = 8790; port <= 8801; port++) {
+					try {
+						const res = await fetch(`http://127.0.0.1:${port}/api/rev`, { signal: AbortSignal.timeout(1200) });
+						if (res.ok) {
+							base = `http://127.0.0.1:${port}`;
+							break;
+						}
+					} catch {
+						// nothing on this port — keep probing
+					}
+				}
+				if (!base) return ok("个人工作台服务未启动：请在 Tokeny 里说「打开工作台」启动后重试。");
+				const rev = await (await fetch(`${base}/api/rev`, { signal: AbortSignal.timeout(2000) })).json() as {
+					rev: number;
+					focus: { paused?: boolean; planned?: number; task_title?: string } | null;
+					inbox?: number;
+				};
+				const focus = rev.focus;
+				const lines: string[] = [];
+				const items: { label: string; value: string }[] = [];
+				if (focus) {
+					const title = focus.task_title ? `（${focus.task_title}）` : "";
+					lines.push(focus.paused ? `番茄已暂停${title}` : `番茄进行中 ${focus.planned ?? 25} 分钟${title}`);
+					items.push({ label: "番茄钟", value: focus.paused ? `已暂停${title}` : `进行中 ${focus.planned ?? 25} 分钟${title}` });
+				} else {
+				lines.push("番茄钟空闲");
+				items.push({ label: "番茄钟", value: "空闲" });
+				}
+				if (rev.inbox) {
+					lines.push(`收件箱 ${rev.inbox} 条待整理`);
+					items.push({ label: "收件箱", value: `${rev.inbox} 条待整理` });
+				}
+				let today: { tasks?: { status?: string }[]; events?: unknown[]; habits?: unknown[] } | null = null;
+				try {
+					today = await (await fetch(`${base}/api/today`, { signal: AbortSignal.timeout(3000) })).json();
+				} catch {
+					// today payload is optional; the rev line still answers
+				}
+				if (today) {
+					const openTasks = (today.tasks ?? []).filter((t) => t.status !== "done").length;
+					lines.push(`今日待办 ${openTasks} 项`, `今日日程 ${(today.events ?? []).length} 条`, `今日习惯 ${(today.habits ?? []).length} 个`);
+					items.push({ label: "今日待办", value: `${openTasks} 项` }, { label: "今日日程", value: `${(today.events ?? []).length} 条` }, { label: "今日习惯", value: `${(today.habits ?? []).length} 个` });
+				}
+				return ok(`个人工作台（127.0.0.1:${Number(base.split(":")[2])}，rev=${rev.rev}）\n${lines.join("\n")}`, { kind: "stats", title: "个人工作台", items });
+			},
+		}),
