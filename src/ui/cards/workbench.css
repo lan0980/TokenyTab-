@@ -10,3 +10,14 @@
 	min-height: 300px;
 	border: 0;
 }
+/* 在线状态灯：subtitle 前的绿点，服务在线即亮。 */
+.wb-dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--green);
+	margin-right: 5px;
+	vertical-align: 1px;
+	flex: none;
+}
